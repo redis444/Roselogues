@@ -27,6 +27,8 @@ jobs:
           gradle-version: '8.8'
 
       - name: Build Mod JAR
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_17_X64 }}
         run: gradle build --no-daemon
 
       - name: Upload Mod Artifact
