@@ -1,6 +1,7 @@
 buildscript {
+    def forgeMaven = 'https://' + 'maven.' + 'minecraftforge.net'
     repositories {
-        maven { url = 'https://minecraftforge.net' }
+        maven { url = forgeMaven }
         mavenCentral()
     }
     dependencies {
