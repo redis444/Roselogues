@@ -209,7 +209,7 @@ public class ClientDialogueHandler {
         // 1. Попытка попить руками (ПКМ в приседе по воде с обеими пустыми руками при жажде < 20)
         boolean rDown = mc.options.keyUse.isDown();
         if (rDown && !wasRightClickDown && player.isCrouching()
-                && player.getMainHandItem().isEmpty() && player.getOffHandItem().isEmpty()
+                && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
                 && !player.isCreative() && !player.isSpectator()) {
             int curThirst = getPlayerThirst(player);
             if (curThirst >= 0 && 20 > curThirst) {
