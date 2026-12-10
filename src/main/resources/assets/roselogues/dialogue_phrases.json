@@ -110,7 +110,7 @@
     ],
     "heat": [
       "Am i a cactus now?",
-      "What was that, RoseGold?",
+      "What was that?",
       "Heat..."
     ],
     "drink": [
@@ -154,7 +154,7 @@
     ],
     "eat_bad": [
       "Gross.",
-      "Tastes like RoseGold's prison food.",
+      "Nothing new after RoseGold.",
       "Is this spoiled?"
     ],
     "warm_up": [
@@ -284,7 +284,7 @@
     ],
     "heat": [
       "Я теперь кактус, что ли?",
-      "Что-что, РозГолд?",
+      "Что-что?",
       "Жара..."
     ],
     "drink": [
@@ -328,7 +328,7 @@
     ],
     "eat_bad": [
       "Гадость.",
-      "На вкус как тюремная баланда РозГолда.",
+      "После РозГолда вообще пофиг.",
       "Оно протухло?"
     ],
     "warm_up": [
