@@ -20,7 +20,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class PhraseManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final Path CONFIG_PATH = FMLPaths.CONFIGDIR.get().resolve("dialogue_phrases.json");
+    private static final Path CONFIG_PATH = FMLPaths.CONFIGDIR.get().resolve("roselogues.json");
     private static final Type MAP_TYPE = new TypeToken<Map<String, Map<String, List<String>>>>() {}.getType();
 
     private static Map<String, Map<String, List<String>>> phrases = new HashMap<>();
@@ -76,7 +76,7 @@ public class PhraseManager {
         try {
             var modFileInfo = ModList.get().getModFileById(RoseloguesMod.MOD_ID);
             if (modFileInfo != null) {
-                Path resourcePath = modFileInfo.getFile().findResource("assets", RoseloguesMod.MOD_ID, "default_phrases.json");
+                Path resourcePath = modFileInfo.getFile().findResource("assets", RoseloguesMod.MOD_ID, "roselogues.json");
                 if (Files.exists(resourcePath)) {
                     try (Reader reader = Files.newBufferedReader(resourcePath, StandardCharsets.UTF_8)) {
                         Map<String, Map<String, List<String>>> parsed = GSON.fromJson(reader, MAP_TYPE);
