@@ -4,10 +4,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.roselogues.RoseloguesMod;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLPaths;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.Writer;
 import java.lang.reflect.Type;
@@ -32,7 +31,9 @@ public class PhraseManager {
         try {
             if (!Files.exists(CONFIG_PATH)) {
                 phrases = defaults;
-                save(phrases);
+                if (!phrases.isEmpty()) {
+                    save(phrases);
+                }
                 return;
             }
 
@@ -40,7 +41,9 @@ public class PhraseManager {
                 Map<String, Map<String, List<String>>> loaded = GSON.fromJson(reader, MAP_TYPE);
                 if (loaded == null || !loaded.containsKey("en") || !loaded.containsKey("ru")) {
                     phrases = defaults;
-                    save(phrases);
+                    if (!phrases.isEmpty()) {
+                        save(phrases);
+                    }
                     return;
                 }
 
@@ -59,7 +62,7 @@ public class PhraseManager {
                 }
 
                 phrases = loaded;
-                if (updated) {
+                if (updated && !phrases.isEmpty()) {
                     save(phrases);
                 }
             }
@@ -70,12 +73,15 @@ public class PhraseManager {
     }
 
     private static Map<String, Map<String, List<String>>> loadDefaultsFromJar() {
-        String resourcePath = "/assets/" + RoseloguesMod.MOD_ID + "/default_phrases.json";
-        try (InputStream is = PhraseManager.class.getResourceAsStream(resourcePath)) {
-            if (is != null) {
-                try (Reader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
-                    Map<String, Map<String, List<String>>> parsed = GSON.fromJson(reader, MAP_TYPE);
-                    if (parsed != null) return parsed;
+        try {
+            var modFileInfo = ModList.get().getModFileById(RoseloguesMod.MOD_ID);
+            if (modFileInfo != null) {
+                Path resourcePath = modFileInfo.getFile().findResource("assets", RoseloguesMod.MOD_ID, "default_phrases.json");
+                if (Files.exists(resourcePath)) {
+                    try (Reader reader = Files.newBufferedReader(resourcePath, StandardCharsets.UTF_8)) {
+                        Map<String, Map<String, List<String>>> parsed = GSON.fromJson(reader, MAP_TYPE);
+                        if (parsed != null) return parsed;
+                    }
                 }
             }
         } catch (Exception e) {
