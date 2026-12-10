@@ -27,7 +27,6 @@ import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingUseTotemEvent;
 import net.minecraftforge.event.entity.player.ItemFishedEvent;
-import net.minecraftforge.event.entity.player.PlayerChangedDimensionEvent;
 import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -113,7 +112,7 @@ public class ServerDialogueHandler {
         ServerBroadcastPacket packet = new ServerBroadcastPacket(key, sender.getName().getString(), sender.getUUID());
         for (ServerPlayer p : players) {
             if (Math.abs(p.getX() - sender.getX()) > 16.0 || Math.abs(p.getZ() - sender.getZ()) > 16.0) continue;
-            if (p.distanceToSqr(sender) <= 256.0) {
+            if (256.0 >= p.distanceToSqr(sender)) {
                 ModNetwork.sendToPlayer(p, packet);
             }
         }
@@ -128,7 +127,7 @@ public class ServerDialogueHandler {
 
     private static int countServerTotems(Player player) {
         int total = 0;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        for (int i = 0; player.getInventory().getContainerSize() > i; i++) {
             ItemStack stack = player.getInventory().getItem(i);
             if (!stack.isEmpty() && stack.is(Items.TOTEM_OF_UNDYING)) {
                 total += stack.getCount();
@@ -168,7 +167,7 @@ public class ServerDialogueHandler {
             if (canTrigger(player, "eat_bad", 30000L)) {
                 broadcastDialogue(player, "eat_bad");
             }
-        } else if (ThreadLocalRandom.current().nextDouble() < 0.55 && canTrigger(player, "eat", 45000L)) {
+        } else if (0.55 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "eat", 45000L)) {
             broadcastDialogue(player, "eat");
         }
     }
@@ -187,7 +186,7 @@ public class ServerDialogueHandler {
         if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
         var state = event.getState();
         if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE) || state.is(Blocks.ANCIENT_DEBRIS)) {
-            if (ThreadLocalRandom.current().nextDouble() < 0.35 && canTrigger(player, "rare_ore", 120000L)) {
+            if (0.35 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "rare_ore", 120000L)) {
                 broadcastDialogue(player, "rare_ore");
             }
         }
@@ -197,8 +196,8 @@ public class ServerDialogueHandler {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
-        if (be instanceof RandomizableContainerBlockEntity container && container.lootTable != null) {
-            if (ThreadLocalRandom.current().nextDouble() < 0.65 && canTrigger(player, "loot_chest", 90000L)) {
+        if (be instanceof RandomizableContainerBlockEntity && be.saveWithoutMetadata().contains("LootTable")) {
+            if (0.65 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "loot_chest", 90000L)) {
                 broadcastDialogue(player, "loot_chest");
             }
         }
@@ -207,7 +206,7 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onItemFished(ItemFishedEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative() && !player.isSpectator()) {
-            if (!event.getDrops().isEmpty() && ThreadLocalRandom.current().nextDouble() < 0.60 && canTrigger(player, "fishing", 45000L)) {
+            if (!event.getDrops().isEmpty() && 0.60 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "fishing", 45000L)) {
                 broadcastDialogue(player, "fishing");
             }
         }
@@ -222,7 +221,7 @@ public class ServerDialogueHandler {
         }
     }
     @SubscribeEvent
-    public static void onDimensionChange(PlayerChangedDimensionEvent event) {
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         ResourceLocation toDim = event.getTo().location();
 
