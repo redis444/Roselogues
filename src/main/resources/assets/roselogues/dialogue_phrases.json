@@ -1,0 +1,350 @@
+{
+  "en": {
+    "hand": [
+      "Yuck, salty.",
+      "It burns my throat.",
+      "Tastes fishy.",
+      "I wonder when I'll be able to craft a §lwaterskin§r or a §lbottle§r so I can drink some normal water.",
+      "Makes me even thirstier."
+    ],
+    "hunger": [
+      "Time to hunt or gather.",
+      "I'm getting hungry.",
+      "I'm starving.",
+      "Starving to death over here.",
+      "I need a snack."
+    ],
+    "eat": [
+      "Yummy.",
+      "Delicious.",
+      "Tastes awesome."
+    ],
+    "hurt": [
+      "Gah!",
+      "Ouch.",
+      "Get lost, scum!"
+    ],
+    "fall": [
+      "Ow, my legs!",
+      "Good thing I don't have bones in this world... still hurts, though.",
+      "Oof, felt that in my teeth."
+    ],
+    "fire": [
+      "I don't wanna burn to death!",
+      "Hot! Hot! Hot!",
+      "Burns! Burns! Burns!"
+    ],
+    "drown": [
+      "Can't breathe!",
+      "Swim up!",
+      "Can't hold my breath any longer!"
+    ],
+    "explosion": [
+      "My ears are ringing.",
+      "Boom!",
+      "That was... way too loud."
+    ],
+    "magic": [
+      "Screw magic.",
+      "Magic is nothing but trouble.",
+      "Alright, I want that stuff."
+    ],
+    "low_hp": [
+      "Ugh, I'm not dying here...",
+      "I'll survive.",
+      "..."
+    ],
+    "attack": [
+      "Back off!",
+      "Just keep hitting.",
+      "Hit."
+    ],
+    "victory": [
+      "I'll live a little longer.",
+      "Alright, what's next?",
+      "RoseGold taught me that."
+    ],
+    "darkness": [
+      "Dark."
+    ],
+    "item_broken": [
+      "Well, that's useless now.",
+      "Damn it.",
+      "Fine."
+    ],
+    "dimension_nether": [
+      "Hello, Nether.",
+      "Portal's still loud as hell.",
+      "Business as usual."
+    ],
+    "dimension_end": [
+      "Cold void everywhere... stay focused."
+    ],
+    "rare_ore": [
+      "Shiny!",
+      "That's what I came here for.",
+      "Look what we have here."
+    ],
+    "poison": [
+      "I don't feel well...",
+      "Could be worse.",
+      "Feeling sick..."
+    ],
+    "freeze": [
+      "Need a fire, fast.",
+      "Don't let the frost set in.",
+      "Frostbite is no joke."
+    ],
+    "warden_darkness": [
+      "Listen."
+    ],
+    "totem_used": [
+      "NOT NOW!",
+      "Second chance. Don't waste it.",
+      "I AM A GOD!"
+    ],
+    "totem_last": [
+      "This is the last one.",
+      "Focus.",
+      "No more second chances."
+    ],
+    "heat": [
+      "Am i a cactus now?",
+      "What was that, RoseGold?",
+      "Heat..."
+    ],
+    "drink": [
+      "Refreshing!",
+      "That helped.",
+      "Back to normal."
+    ],
+    "thirst": [
+      "Where's my water...",
+      "Water...",
+      "Throat feels like it's closing up."
+    ],
+    "weather_rain": [
+      "I love rain."
+    ],
+    "weather_thunder": [
+      "That thunder shook the ground!"
+    ],
+    "fishing": [
+      "Caught one!",
+      "There we go!",
+      "That's a catch!"
+    ],
+    "boss_kill": [
+      "Glad that's over.",
+      "Good riddance.",
+      "Stay down."
+    ],
+    "loot_chest": [
+      "Let's see...",
+      "Let's take a look.",
+      "Alright, what's inside?"
+    ],
+    "sniper_hit": [
+      "That's a long shot.",
+      "Bullseye.",
+      "Yeah!"
+    ],
+    "stuck": [
+      "Crap..."
+    ],
+    "eat_bad": [
+      "Gross.",
+      "Tastes like RoseGold's prison food.",
+      "Is this spoiled?"
+    ],
+    "warm_up": [
+      "I'm good now.",
+      "Warm at last.",
+      "Good to be warm again."
+    ],
+    "cool_down": [
+      "Much cooler now.",
+      "There we go, cooled off.",
+      "Oh, thank goodness."
+    ],
+    "tame": [
+      "We're friends now!",
+      "Let's go, pal.",
+      "That wasn't so hard."
+    ]
+  },
+  "ru": {
+    "hand": [
+      "Фу, соленая.",
+      "Аж горло дерет.",
+      "Отдает рыбой.",
+      "Когда я уже скрафчу §lбурдюк§r или §lбутылку§r, чтобы попить нормальной воды...",
+      "После такого пить хочется еще сильнее."
+    ],
+    "hunger": [
+      "Пора поохотиться или насобирать чего-нибудь.",
+      "Что-то я проголодался.",
+      "Умираю с голоду.",
+      "Я тут с голоду помираю.",
+      "Надо бы перекусить."
+    ],
+    "eat": [
+      "Вкуснятина.",
+      "Объедение.",
+      "Отлично зашло."
+    ],
+    "hurt": [
+      "Агх!",
+      "Ай.",
+      "Проваливай, падаль!"
+    ],
+    "fall": [
+      "Ай, мои ноги!",
+      "Хорошо, что в этом мире у меня нет костей... хотя все равно больно.",
+      "Уф, аж зубы лязгнули."
+    ],
+    "fire": [
+      "Я не хочу сгореть заживо!",
+      "Горячо! Горячо! Горячо!",
+      "Жжет! Жжет! Жжет!"
+    ],
+    "drown": [
+      "Дышать нечем!",
+      "Всплывай!",
+      "Больше не могу задерживать дыхание!"
+    ],
+    "explosion": [
+      "В ушах звенит.",
+      "Бум!",
+      "Это было... слишком громко."
+    ],
+    "magic": [
+      "К черту магию.",
+      "От этой магии одни проблемы.",
+      "Так, мне нужна эта штука."
+    ],
+    "low_hp": [
+      "Угх, я здесь не сдохну...",
+      "Я выживу.",
+      "..."
+    ],
+    "attack": [
+      "Назад!",
+      "Просто продолжай бить.",
+      "Получай."
+    ],
+    "victory": [
+      "Поживу еще немного.",
+      "Так, кто следующий?",
+      "Школа РозГолда."
+    ],
+    "darkness": [
+      "Темно."
+    ],
+    "item_broken": [
+      "Ну вот, теперь от этого толку ноль.",
+      "Черт возьми.",
+      "Ладно."
+    ],
+    "dimension_nether": [
+      "Привет, Нижний мир.",
+      "Портал все так же адски орет.",
+      "Дела, как обычно."
+    ],
+    "dimension_end": [
+      "Холодная пустота вокруг... надо быть начеку."
+    ],
+    "rare_ore": [
+      "Блестяшка!",
+      "Вот за этим я сюда и пришел.",
+      "Гляньте, что у нас тут."
+    ],
+    "poison": [
+      "Что-то мне нехорошо...",
+      "Могло быть и хуже.",
+      "Мутит..."
+    ],
+    "freeze": [
+      "Срочно нужен огонь.",
+      "Нельзя дать себе окоченеть.",
+      "Обморожение - не шутки."
+    ],
+    "warden_darkness": [
+      "Прислушайся."
+    ],
+    "totem_used": [
+      "НЕ СЕЙЧАС!",
+      "Второй шанс. Не просри его.",
+      "Я - БОГ!"
+    ],
+    "totem_last": [
+      "Этот - последний.",
+      "Соберись.",
+      "Вторых шансов больше не будет."
+    ],
+    "heat": [
+      "Я теперь кактус, что ли?",
+      "Что-что, РозГолд?",
+      "Жара..."
+    ],
+    "drink": [
+      "Освежает!",
+      "Вот это помогло.",
+      "Пришел в норму."
+    ],
+    "thirst": [
+      "Где моя вода...",
+      "Воды...",
+      "Горло будто сжалось."
+    ],
+    "weather_rain": [
+      "Обожаю дождь."
+    ],
+    "weather_thunder": [
+      "От этого грома аж земля задрожала!"
+    ],
+    "fishing": [
+      "Попался!",
+      "Вот так-то!",
+      "Вот это улов!"
+    ],
+    "boss_kill": [
+      "Рад, что с этим покончено.",
+      "Скатертью дорога.",
+      "Лежать."
+    ],
+    "loot_chest": [
+      "Посмотрим...",
+      "Глянем, что тут.",
+      "Так, что у нас внутри?"
+    ],
+    "sniper_hit": [
+      "Дальний выстрел.",
+      "В яблочко.",
+      "Да!"
+    ],
+    "stuck": [
+      "Твою ж..."
+    ],
+    "eat_bad": [
+      "Гадость.",
+      "На вкус как тюремная баланда РозГолда.",
+      "Оно протухло?"
+    ],
+    "warm_up": [
+      "Теперь порядок.",
+      "Наконец-то тепло.",
+      "Приятно снова согреться."
+    ],
+    "cool_down": [
+      "Теперь гораздо прохладнее.",
+      "Вот так, остыл.",
+      "Ох, слава богу."
+    ],
+    "tame": [
+      "Теперь мы друзья!",
+      "Погнали, приятель.",
+      "Это было не так уж сложно."
+    ]
+  }
+}
