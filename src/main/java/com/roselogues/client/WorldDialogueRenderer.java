@@ -6,7 +6,6 @@ import com.roselogues.config.RoseloguesConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
@@ -18,11 +17,9 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,24 +34,6 @@ public class WorldDialogueRenderer {
     private static final Vector4f tempVec = new Vector4f();
     private static final Matrix4f combinedMatrix = new Matrix4f();
 
-    private static Field highlightTimerField = null;
-    private static boolean highlightChecked = false;
-
-    private static boolean isItemNameVisible(Minecraft mc) {
-        if (!highlightChecked) {
-            highlightChecked = true;
-            try {
-                highlightTimerField = ObfuscationReflectionHelper.findField(Gui.class, "f_92990_");
-            } catch (Exception ignored) {}
-        }
-        if (highlightTimerField != null) {
-            try {
-                return highlightTimerField.getInt(mc.gui) > 0;
-            } catch (Exception ignored) {}
-        }
-        return false;
-    }
-
     private static int getDynamicBottomOffset(Minecraft mc) {
         int barHeight = 39;
         if (mc.gui instanceof ForgeGui forgeGui) {
@@ -63,8 +42,7 @@ public class WorldDialogueRenderer {
         if (mc.gameMode != null && !mc.gameMode.canHurtPlayer()) {
             barHeight = 25;
         }
-        int baseOffset = barHeight + (isItemNameVisible(mc) ? 38 : 24);
-        return baseOffset + RoseloguesConfig.CLIENT.ownSubtitleOffsetY.get();
+        return barHeight + 36 + RoseloguesConfig.CLIENT.ownSubtitleOffsetY.get();
     }
 
     @SubscribeEvent
