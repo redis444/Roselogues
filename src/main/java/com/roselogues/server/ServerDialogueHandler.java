@@ -67,7 +67,23 @@ import java.util.concurrent.TimeUnit;
 public class ServerDialogueHandler {
 
     private record VoiceData(String voiceType, float voicePitch) {}
-    private record VialImpact(UUID throwerUuid, ResourceLocation dim, double x, double y, double z, long expiresAtMs) {}
+
+    private static class VialImpact {
+        final UUID throwerUuid;
+        final ResourceLocation dim;
+        final double x, y, z;
+        final long expiresAtMs;
+        volatile boolean revivedSomeone = false;
+
+        VialImpact(UUID throwerUuid, ResourceLocation dim, double x, double y, double z, long expiresAtMs) {
+            this.throwerUuid = throwerUuid;
+            this.dim = dim;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.expiresAtMs = expiresAtMs;
+        }
+    }
 
     private static final boolean COLD_SWEAT_LOADED = ModList.get().isLoaded("cold_sweat");
     private static final boolean VIAL_MOD_LOADED = ModList.get().isLoaded("vialofrevival");
@@ -309,14 +325,26 @@ public class ServerDialogueHandler {
         ResourceLocation entityId = ForgeRegistries.ENTITY_TYPES.getKey(proj.getType());
         if (entityId != null && "vialofrevival".equals(entityId.getNamespace())) {
             long now = System.currentTimeMillis();
+            VialImpact impact = new VialImpact(
+                    thrower.getUUID(),
+                    event.getLevel().dimension().location(),
+                    proj.getX(), proj.getY(), proj.getZ(),
+                    now + 1500L
+            );
             synchronized (recentVialImpacts) {
                 recentVialImpacts.removeIf(v -> now >= v.expiresAtMs);
-                recentVialImpacts.add(new VialImpact(
-                        thrower.getUUID(),
-                        event.getLevel().dimension().location(),
-                        proj.getX(), proj.getY(), proj.getZ(),
-                        now + 1500L
-                ));
+                recentVialImpacts.add(impact);
+            }
+            MinecraftServer server = thrower.getServer();
+            if (server != null) {
+                REPLY_SCHEDULER.schedule(() -> server.execute(() -> {
+                    if (!impact.revivedSomeone) {
+                        ServerPlayer p = server.getPlayerList().getPlayer(impact.throwerUuid);
+                        if (p != null && p.isAlive()) {
+                            tryTriggerDialogue(p, "vial_miss");
+                        }
+                    }
+                }), 400L, TimeUnit.MILLISECONDS);
             }
         }
     }
@@ -340,6 +368,7 @@ public class ServerDialogueHandler {
                 double dy = revived.getY() - impact.y;
                 double dz = revived.getZ() - impact.z;
                 if (dx * dx + dy * dy + dz * dz <= 256.0) {
+                    impact.revivedSomeone = true;
                     reviverUuid = impact.throwerUuid;
                     recentVialImpacts.remove(i);
                     break;
