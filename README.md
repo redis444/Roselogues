@@ -48,7 +48,7 @@ All settings are split cleanly into two files inside your `config/` folder and c
 
 ## Part of an Upcoming Story Modpack
 
-> *Originally crafted as the signature dialogue engine for an upcoming narrative-driven modpack launching **December 20, 2026**. Stay tuned!*
+> *Originally crafted as the signature dialogue engine for an upcoming narrative-driven modpack launching **in December 2026**. Stay tuned!*
 
 ---
 
