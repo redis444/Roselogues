@@ -35,7 +35,8 @@ public class RoseloguesConfig {
             "fishing", "loot_chest", "rare_ore", "tame",
             "dimension_nether", "dimension_end",
             "ally_death", "idle_chat",
-            "reply_hurt", "reply_low_hp", "reply_rare_ore", "reply_boss_kill", "reply_totem"
+            "reply_hurt", "reply_low_hp", "reply_rare_ore", "reply_boss_kill", "reply_totem",
+            "vial_revive"
     );
 
     public static final Map<String, String> TRIGGER_LABELS = Map.ofEntries(
@@ -81,7 +82,8 @@ public class RoseloguesConfig {
             Map.entry("reply_low_hp", "Reply to Ally Low Health"),
             Map.entry("reply_rare_ore", "Reply to Ally Finding Rare Ore"),
             Map.entry("reply_boss_kill", "Reply to Ally Killing a Boss"),
-            Map.entry("reply_totem", "Reply to Ally Using a Totem")
+            Map.entry("reply_totem", "Reply to Ally Using a Totem"),
+            Map.entry("vial_revive", "Revived Ally with Vial of Revival")
     );
 
     private static final Map<String, Double> DEFAULT_CHANCES = Map.ofEntries(
@@ -102,7 +104,8 @@ public class RoseloguesConfig {
             Map.entry("reply_low_hp", 0.60),
             Map.entry("reply_rare_ore", 0.65),
             Map.entry("reply_boss_kill", 0.80),
-            Map.entry("reply_totem", 0.75)
+            Map.entry("reply_totem", 0.75),
+            Map.entry("vial_revive", 1.0)
     );
 
     private static final Map<String, Integer> DEFAULT_COOLDOWNS_MS = Map.ofEntries(
@@ -148,7 +151,8 @@ public class RoseloguesConfig {
             Map.entry("reply_low_hp", 45000),
             Map.entry("reply_rare_ore", 60000),
             Map.entry("reply_boss_kill", 60000),
-            Map.entry("reply_totem", 30000)
+            Map.entry("reply_totem", 30000),
+            Map.entry("vial_revive", 5000)
     );
 
     static {
