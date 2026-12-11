@@ -4,6 +4,7 @@ import com.roselogues.RoseloguesMod;
 import com.roselogues.config.PhraseManager;
 import com.roselogues.config.RoseloguesConfig;
 import com.roselogues.network.ClientSayPacket;
+import com.roselogues.network.ClientVoiceSyncPacket;
 import com.roselogues.network.ModNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -23,6 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -165,25 +167,48 @@ public class ClientDialogueHandler {
         }
         return -1;
     }
-    private static VoiceProfile resolveVoice(UUID speakerUuid) {
+    private static boolean isDialogueEnabled(Minecraft mc) {
+        if (mc.level == null) return false;
+        return mc.isLocalServer()
+                ? RoseloguesConfig.CLIENT.enableInSingleplayer.get()
+                : RoseloguesConfig.CLIENT.enableInMultiplayer.get();
+    }
+
+    public static void syncVoiceToServer() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.getConnection() != null) {
+            String type = RoseloguesConfig.CLIENT.voiceType.get();
+            float pitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
+            ModNetwork.sendToServer(new ClientVoiceSyncPacket(type, pitch));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onClientLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        syncVoiceToServer();
+    }
+
+    private static VoiceProfile resolveVoice(UUID speakerUuid, String syncedType, float syncedPitch) {
+        String chosen = syncedType != null ? syncedType.toLowerCase(Locale.ROOT).trim() : "auto";
+        float customPitch = syncedPitch;
+
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getUUID().equals(speakerUuid)) {
-            String chosen = RoseloguesConfig.CLIENT.voiceType.get().toLowerCase(Locale.ROOT).trim();
-            VoiceProfile custom = NAMED_VOICES.get(chosen);
-            float customPitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
-            if (custom != null) {
-                return customPitch > 0.0f ? new VoiceProfile(custom.sound(), customPitch) : custom;
-            }
-            if (customPitch > 0.0f) {
-                VoiceProfile auto = voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.abs(u.hashCode()) % VOICE_PROFILES.size()));
-                return new VoiceProfile(auto.sound(), customPitch);
-            }
+            chosen = RoseloguesConfig.CLIENT.voiceType.get().toLowerCase(Locale.ROOT).trim();
+            customPitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
         }
-        return voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.abs(u.hashCode()) % VOICE_PROFILES.size()));
+
+        VoiceProfile custom = NAMED_VOICES.get(chosen);
+        if (custom != null) {
+            return customPitch > 0.0f ? new VoiceProfile(custom.sound(), customPitch) : custom;
+        }
+        VoiceProfile auto = voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.abs(u.hashCode()) % VOICE_PROFILES.size()));
+        return customPitch > 0.0f ? new VoiceProfile(auto.sound(), customPitch) : auto;
     }
 
     private static boolean canClientTrigger(String key) {
         long cooldownMs = RoseloguesConfig.COMMON.getCooldownMs(key);
+        if (cooldownMs <= 0) return true;
         long now = System.currentTimeMillis();
         Long until = clientTriggerCooldowns.get(key);
         if (until == null || now >= until) {
@@ -194,9 +219,8 @@ public class ClientDialogueHandler {
     }
 
     private static void say(String category) {
-        if (!RoseloguesConfig.CLIENT.enabled.get()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.player.isUnderWater()) return;
+        if (!isDialogueEnabled(mc) || mc.player == null || mc.player.isUnderWater()) return;
 
         int p = PRIORITIES.getOrDefault(category, 1);
         if ((currentDialogue != null && currentDialogue.priority >= p) || (currentDialogue == null && 5 > p && cooldownUntil > System.currentTimeMillis())) {
@@ -206,9 +230,10 @@ public class ClientDialogueHandler {
         cooldownUntil = System.currentTimeMillis() + 5000L;
     }
 
-    public static void onBroadcastReceived(String category, String speakerName, UUID speakerUuid) {
-        if (!RoseloguesConfig.CLIENT.enabled.get()) return;
+    public static void onBroadcastReceived(String category, String speakerName, UUID speakerUuid, String voiceType, float voicePitch) {
         Minecraft mc = Minecraft.getInstance();
+        if (!isDialogueEnabled(mc)) return;
+
         if (mc.level != null) {
             Player speaker = mc.level.getPlayerByUUID(speakerUuid);
             if (speaker != null && speaker.isUnderWater()) return;
@@ -236,18 +261,17 @@ public class ClientDialogueHandler {
         }
         if (phrase == null || phrase.isEmpty()) return;
 
-        currentDialogue = new ActiveDialogue(speakerName, speakerUuid, resolveVoice(speakerUuid), p, phrase);
+        currentDialogue = new ActiveDialogue(speakerName, speakerUuid, resolveVoice(speakerUuid, voiceType, voicePitch), p, phrase);
     }
-
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        if (!RoseloguesConfig.CLIENT.enabled.get()) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!isDialogueEnabled(mc)) {
             currentDialogue = null;
             return;
         }
 
-        Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) return;
 
@@ -260,6 +284,7 @@ public class ClientDialogueHandler {
             wasRightClickDown = mc.options.keyUse.isDown();
             return;
         }
+
         boolean rDown = mc.options.keyUse.isDown();
         if (rDown && !wasRightClickDown && player.isCrouching()
                 && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
