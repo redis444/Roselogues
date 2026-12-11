@@ -25,6 +25,20 @@ public class RoseloguesConfig {
             "dimension_nether", "dimension_end"
     );
 
+    private static final Map<String, Double> DEFAULT_CHANCES = Map.ofEntries(
+            Map.entry("eat", 0.55),
+            Map.entry("drink", 0.55),
+            Map.entry("attack", 0.25),
+            Map.entry("sniper_hit", 0.65),
+            Map.entry("low_hp", 0.50),
+            Map.entry("victory", 0.50),
+            Map.entry("rare_ore", 0.35),
+            Map.entry("loot_chest", 0.65),
+            Map.entry("fishing", 0.60),
+            Map.entry("weather_rain", 0.50),
+            Map.entry("weather_thunder", 0.50)
+    );
+
     static {
         ForgeConfigSpec.Builder commonBuilder = new ForgeConfigSpec.Builder();
         COMMON = new Common(commonBuilder);
@@ -39,16 +53,8 @@ public class RoseloguesConfig {
         public final ForgeConfigSpec.DoubleValue hearRadius;
         public final ForgeConfigSpec.IntValue globalCombatCooldownMs;
         public final ForgeConfigSpec.IntValue globalPeaceCooldownMs;
-
-        public final ForgeConfigSpec.DoubleValue chanceEat;
-        public final ForgeConfigSpec.DoubleValue chanceAttack;
-        public final ForgeConfigSpec.DoubleValue chanceSniperHit;
-        public final ForgeConfigSpec.DoubleValue chanceLowHp;
-        public final ForgeConfigSpec.DoubleValue chanceVictory;
-        public final ForgeConfigSpec.DoubleValue chanceRareOre;
-        public final ForgeConfigSpec.DoubleValue chanceLootChest;
-        public final ForgeConfigSpec.DoubleValue chanceFishing;
-        public final ForgeConfigSpec.DoubleValue chanceWeather;
+        public final ForgeConfigSpec.IntValue totemCooldownMs;
+        public final Map<String, ForgeConfigSpec.DoubleValue> triggerChances = new HashMap<>();
 
         public Common(ForgeConfigSpec.Builder builder) {
             builder.push("general");
@@ -61,30 +67,33 @@ public class RoseloguesConfig {
             globalPeaceCooldownMs = builder
                     .comment("Global anti-spam cooldown (in milliseconds) between peaceful dialogues.")
                     .defineInRange("globalPeaceCooldownMs", 9000, 0, 120000);
+            totemCooldownMs = builder
+                    .comment("Cooldown (in milliseconds) between Totem of Undying dialogues.")
+                    .defineInRange("totemCooldownMs", 3000, 0, 120000);
             builder.pop();
 
             builder.push("trigger_chances");
-            chanceEat = builder.defineInRange("chanceEat", 0.55, 0.0, 1.0);
-            chanceAttack = builder.defineInRange("chanceAttack", 0.25, 0.0, 1.0);
-            chanceSniperHit = builder.defineInRange("chanceSniperHit", 0.65, 0.0, 1.0);
-            chanceLowHp = builder.defineInRange("chanceLowHp", 0.50, 0.0, 1.0);
-            chanceVictory = builder.defineInRange("chanceVictory", 0.50, 0.0, 1.0);
-            chanceRareOre = builder.defineInRange("chanceRareOre", 0.35, 0.0, 1.0);
-            chanceLootChest = builder.defineInRange("chanceLootChest", 0.65, 0.0, 1.0);
-            chanceFishing = builder.defineInRange("chanceFishing", 0.60, 0.0, 1.0);
-            chanceWeather = builder.defineInRange("chanceWeather", 0.50, 0.0, 1.0);
+            for (String key : ALL_TRIGGERS) {
+                double defChance = DEFAULT_CHANCES.getOrDefault(key, 1.0);
+                triggerChances.put(key, builder.defineInRange(key, defChance, 0.0, 1.0));
+            }
             builder.pop();
         }
-    }
 
+        public double getChance(String key) {
+            ForgeConfigSpec.DoubleValue val = triggerChances.get(key);
+            return val != null ? val.get() : 1.0;
+        }
+    }
     public static class Client {
         public final ForgeConfigSpec.BooleanValue enabled;
         public final ForgeConfigSpec.ConfigValue<String> languageMode;
+        public final ForgeConfigSpec.ConfigValue<String> voiceType;
+        public final ForgeConfigSpec.DoubleValue voicePitch;
         public final ForgeConfigSpec.DoubleValue voiceVolume;
         public final ForgeConfigSpec.IntValue typingSpeedTicks;
         public final ForgeConfigSpec.IntValue soundEveryNChars;
         public final ForgeConfigSpec.IntValue stayDurationTicks;
-        public final ForgeConfigSpec.DoubleValue chanceDrink;
 
         public final Map<String, ForgeConfigSpec.ConfigValue<List<? extends String>>> phrasesEn = new HashMap<>();
         public final Map<String, ForgeConfigSpec.ConfigValue<List<? extends String>>> phrasesRu = new HashMap<>();
@@ -97,6 +106,12 @@ public class RoseloguesConfig {
             languageMode = builder
                     .comment("Dialogue language: 'auto' (follows Minecraft language), 'en', or 'ru'.")
                     .define("languageMode", "auto");
+            voiceType = builder
+                    .comment("Voice instrument: 'auto' (by player UUID), 'harp', 'flute', 'guitar', 'xylophone', 'banjo', or 'bass'.")
+                    .define("voiceType", "auto");
+            voicePitch = builder
+                    .comment("Voice pitch override (0.0 = automatic by voiceType, or 0.5 - 1.5 for custom pitch).")
+                    .defineInRange("voicePitch", 0.0, 0.0, 1.5);
             voiceVolume = builder
                     .comment("Voice note-block sound volume (0.0 = muted, 0.65 = default, 2.0 = max).")
                     .defineInRange("voiceVolume", 0.65, 0.0, 2.0);
@@ -109,9 +124,6 @@ public class RoseloguesConfig {
             stayDurationTicks = builder
                     .comment("Extra ticks the full message stays on screen after finishing typing.")
                     .defineInRange("stayDurationTicks", 35, 5, 200);
-            chanceDrink = builder
-                    .comment("Probability (0.0 - 1.0) to trigger 'drink' dialogue when thirst increases.")
-                    .defineInRange("chanceDrink", 0.55, 0.0, 1.0);
             builder.pop();
 
             builder.push("phrases_en");
