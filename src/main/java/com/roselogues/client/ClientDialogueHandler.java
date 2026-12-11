@@ -73,16 +73,7 @@ public class ClientDialogueHandler {
         try {
             Class<?> effectClass = Class.forName("snownee.textanimator.effect.Effect");
             Class<?> factoryClass = Class.forName("snownee.textanimator.effect.EffectFactory");
-            for (Method m : factoryClass.getDeclaredMethods()) {
-                if (Modifier.isStatic(m.getModifiers())
-                        && m.getParameterCount() == 1
-                        && m.getParameterTypes()[0] == String.class
-                        && effectClass.isAssignableFrom(m.getReturnType())) {
-                    m.setAccessible(true);
-                    taCreateEffectMethod = m;
-                    break;
-                }
-            }
+            taCreateEffectMethod = factoryClass.getMethod("create", String.class);
 
             Class<?> taStyleClass = Class.forName("snownee.textanimator.duck.TAStyle");
             for (Method m : taStyleClass.getMethods()) {
