@@ -30,8 +30,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
@@ -76,6 +74,7 @@ public class ClientDialogueHandler {
             this.charDelayMs = Math.max(1, typingSpeedTicks) * 50L;
             this.stayDurationMs = Math.max(1, stayDurationTicks) * 50L;
         }
+
         boolean updateSlice(long now) {
             long elapsed = now - startTimeMs;
             int targetSteps = (int) (elapsed / charDelayMs) + 1;
@@ -116,7 +115,6 @@ public class ClientDialogueHandler {
             new VoiceProfile(SoundEvents.NOTE_BLOCK_BANJO.get(), 0.70f),
             new VoiceProfile(SoundEvents.NOTE_BLOCK_BASS.get(), 0.82f)
     );
-
     private static final Map<String, VoiceProfile> NAMED_VOICES = Map.of(
             "harp", VOICE_PROFILES.get(0),
             "flute", VOICE_PROFILES.get(1),
@@ -161,6 +159,7 @@ public class ClientDialogueHandler {
     private static int lastThirst = -1;
     private static boolean wasCold = false;
     private static boolean wasHot = false;
+
     private static boolean hooksInitialized = false;
     private static Method csGetTempMethod = null;
     private static Object csTraitCore = null;
@@ -216,7 +215,6 @@ public class ClientDialogueHandler {
         }
         return -1;
     }
-
     private static boolean isDialogueEnabled(Minecraft mc) {
         if (mc.level == null) return false;
         return mc.isLocalServer()
@@ -226,6 +224,22 @@ public class ClientDialogueHandler {
 
     public static boolean hasWorldDialogues() {
         return !worldDialogues.isEmpty();
+    }
+
+    public static String getOwnVisibleText() {
+        if (ownDialogue == null) return null;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || player.isUnderWater()) {
+            ownDialogue = null;
+            return null;
+        }
+        if (!ownDialogue.updateSlice(System.currentTimeMillis())) {
+            ownDialogue = null;
+            cooldownUntil = System.currentTimeMillis() + 5000L;
+            return null;
+        }
+        return ownDialogue.lastRenderedSlice.isEmpty() ? null : ownDialogue.lastRenderedSlice;
     }
 
     public static List<FormattedCharSequence> getCachedWorldLines(UUID playerUuid, Minecraft mc) {
@@ -241,6 +255,7 @@ public class ClientDialogueHandler {
         }
         return d.cachedLines;
     }
+
     public static void syncVoiceToServer() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.getConnection() != null) {
@@ -298,7 +313,6 @@ public class ClientDialogueHandler {
         wasHot = false;
         ownDialogue = null;
     }
-
     private static VoiceProfile resolveVoice(UUID speakerUuid, String syncedType, float syncedPitch) {
         String chosen = syncedType != null ? syncedType.toLowerCase(Locale.ROOT).trim() : "auto";
         float customPitch = syncedPitch;
@@ -336,6 +350,7 @@ public class ClientDialogueHandler {
         if (custom != null) return custom.basePitch();
         return voiceCache.computeIfAbsent(uuid, u -> VOICE_PROFILES.get(Math.floorMod(u.hashCode(), VOICE_PROFILES.size()))).basePitch();
     }
+
     private static boolean canClientTrigger(String key) {
         long cooldownMs = RoseloguesConfig.COMMON.getCooldownMs(key);
         if (cooldownMs <= 0) return true;
@@ -390,7 +405,6 @@ public class ClientDialogueHandler {
             step++;
         }
     }
-
     public static void onBroadcastReceived(String category, UUID speakerUuid, String voiceType, float voicePitch, int phraseIndex) {
         if (category == null || speakerUuid == null) return;
         Minecraft mc = Minecraft.getInstance();
@@ -437,24 +451,6 @@ public class ClientDialogueHandler {
             worldDialogues.put(speakerUuid, next);
         }
         scheduleVoiceSounds(mc, speaker, profile, phrase, typingSpeed, everyN, vol);
-    }
-    @SubscribeEvent
-    public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
-        if (ownDialogue == null || event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
-        Minecraft mc = Minecraft.getInstance();
-        LocalPlayer player = mc.player;
-        if (player == null || player.isUnderWater()) {
-            ownDialogue = null;
-            return;
-        }
-        if (!ownDialogue.updateSlice(System.currentTimeMillis())) {
-            ownDialogue = null;
-            cooldownUntil = System.currentTimeMillis() + 5000L;
-            return;
-        }
-        if (!ownDialogue.lastRenderedSlice.isEmpty()) {
-            player.displayClientMessage(Component.literal(ownDialogue.lastRenderedSlice), true);
-        }
     }
 
     @SubscribeEvent
