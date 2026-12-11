@@ -57,8 +57,8 @@ public class RoseloguesConfig {
             Map.entry("sniper_hit", 45000),
             Map.entry("victory", 60000),
             Map.entry("boss_kill", 60000),
-            Map.entry("totem_used", 1500),
-            Map.entry("totem_last", 1500),
+            Map.entry("totem_used", 0),
+            Map.entry("totem_last", 0),
             Map.entry("item_broken", 30000),
             Map.entry("darkness", 240000),
             Map.entry("warden_darkness", 120000),
@@ -136,7 +136,8 @@ public class RoseloguesConfig {
     }
 
     public static class Client {
-        public final ForgeConfigSpec.BooleanValue enabled;
+        public final ForgeConfigSpec.BooleanValue enableInSingleplayer;
+        public final ForgeConfigSpec.BooleanValue enableInMultiplayer;
         public final ForgeConfigSpec.ConfigValue<String> languageMode;
         public final ForgeConfigSpec.ConfigValue<String> voiceType;
         public final ForgeConfigSpec.DoubleValue voicePitch;
@@ -150,9 +151,12 @@ public class RoseloguesConfig {
 
         public Client(ForgeConfigSpec.Builder builder) {
             builder.push("audio_and_display");
-            enabled = builder
-                    .comment("Enable or disable Roselogues dialogues on the client.")
-                    .define("enabled", true);
+            enableInSingleplayer = builder
+                    .comment("Enable or disable Roselogues dialogues in singleplayer worlds.")
+                    .define("enableInSingleplayer", true);
+            enableInMultiplayer = builder
+                    .comment("Enable or disable Roselogues dialogues on multiplayer servers.")
+                    .define("enableInMultiplayer", true);
             languageMode = builder
                     .comment("Dialogue language: 'auto' (follows Minecraft language), 'en', or 'ru'.")
                     .define("languageMode", "auto");
