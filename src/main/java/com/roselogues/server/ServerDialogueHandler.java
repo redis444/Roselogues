@@ -35,6 +35,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
@@ -310,8 +311,22 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onTotemUsed(LivingUseTotemEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
+            canTrigger(player, "totem_anti_dup", 200L);
             int remainingAfterUse = Math.max(0, countServerTotems(player) - 1);
             String key = (remainingAfterUse == 0) ? "totem_last" : "totem_used";
+            if (canTriggerEvent(player, key)) {
+                broadcastDialogue(player, key);
+            }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onInventoryTotemSaved(LivingDeathEvent event) {
+        if (!event.isCanceled()) return;
+        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
+            if (!canTrigger(player, "totem_anti_dup", 200L)) return;
+            int remaining = countServerTotems(player);
+            String key = (remaining == 0) ? "totem_last" : "totem_used";
             if (canTriggerEvent(player, key)) {
                 broadcastDialogue(player, key);
             }
