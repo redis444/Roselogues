@@ -22,6 +22,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -140,7 +141,7 @@ public class ClientDialogueHandler {
             Map.entry("idle_chat", 1),
             Map.entry("weather_rain", 1), Map.entry("weather_thunder", 1), Map.entry("darkness", 1),
             Map.entry("hunger", 1), Map.entry("thirst", 1),
-            Map.entry("reply_hurt", 2), Map.entry("reply_rare_ore", 2),
+            Map.entry("reply_hurt", 2), Map.entry("reply_rare_ore", 2), Map.entry("vial_miss", 2),
             Map.entry("warm_up", 2), Map.entry("cool_down", 2), Map.entry("eat", 2),
             Map.entry("drink", 2), Map.entry("hand", 2), Map.entry("fishing", 2),
             Map.entry("loot_chest", 2), Map.entry("tame", 2), Map.entry("rare_ore", 2),
@@ -177,7 +178,7 @@ public class ClientDialogueHandler {
 
     private static boolean hooksInitialized = false;
     private static Method csGetTempMethod = null;
-    private static Object csTraitCore = null;
+    private static Object csTraitBody = null;
     private static Capability<?> thirstCap = null;
     private static Method getThirstMethod = null;
 
@@ -190,7 +191,7 @@ public class ClientDialogueHandler {
             try {
                 Class<?> tempClass = Class.forName("com.momosoftworks.coldsweat.api.util.Temperature");
                 Class<?> traitClass = Class.forName("com.momosoftworks.coldsweat.api.util.Temperature$Trait");
-                csTraitCore = Enum.valueOf((Class<Enum>) traitClass, "CORE");
+                csTraitBody = Enum.valueOf((Class<Enum>) traitClass, "BODY");
                 csGetTempMethod = tempClass.getMethod("get", LivingEntity.class, traitClass);
             } catch (Exception ignored) {}
         }
@@ -205,9 +206,9 @@ public class ClientDialogueHandler {
     }
 
     private static double getBodyTemperature(Player player) {
-        if (csGetTempMethod != null && csTraitCore != null) {
+        if (csGetTempMethod != null && csTraitBody != null) {
             try {
-                Object res = csGetTempMethod.invoke(null, player, csTraitCore);
+                Object res = csGetTempMethod.invoke(null, player, csTraitBody);
                 if (res instanceof Number num) return num.doubleValue();
             } catch (Exception ignored) {}
         }
@@ -540,13 +541,14 @@ public class ClientDialogueHandler {
         }
 
         double temp = getBodyTemperature(player);
-        boolean isColdNow = (player.getTicksFrozen() >= 60 || -50.0 >= temp);
+        boolean inHotEnv = player.isOnFire() || player.isInLava() || mc.level.dimension().equals(Level.NETHER);
+        boolean isColdNow = !inHotEnv && (player.getTicksFrozen() >= 60 || temp <= -50.0);
         boolean isHotNow = (temp >= 50.0);
 
         if (isColdNow) {
             wasCold = true;
             wasHot = false;
-        } else if (wasCold && temp >= -15.0 && 15.0 >= temp && player.getTicksFrozen() == 0) {
+        } else if (wasCold && temp >= -15.0 && temp <= 15.0 && player.getTicksFrozen() == 0) {
             wasCold = false;
             if (canClientTrigger("warm_up")) say("warm_up");
         }
@@ -554,7 +556,7 @@ public class ClientDialogueHandler {
         if (isHotNow) {
             wasHot = true;
             wasCold = false;
-        } else if (wasHot && 15.0 >= temp && temp >= -15.0) {
+        } else if (wasHot && temp <= 15.0 && temp >= -15.0) {
             wasHot = false;
             if (canClientTrigger("cool_down")) say("cool_down");
         }
