@@ -5,6 +5,7 @@ import com.roselogues.config.RoseloguesConfig;
 import com.roselogues.network.ModNetwork;
 import com.roselogues.network.ServerBroadcastPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -35,6 +36,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -42,13 +44,17 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 @Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID)
 public class ServerDialogueHandler {
@@ -59,6 +65,12 @@ public class ServerDialogueHandler {
     private static final Map<UUID, VoiceData> playerVoices = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Long>> playerCooldowns = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, String> weatherStateByDim = new ConcurrentHashMap<>();
+
+    private static final ScheduledExecutorService REPLY_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "Roselogues-ReplyScheduler");
+        t.setDaemon(true);
+        return t;
+    });
 
     private static Field lootTableField = null;
     private static boolean lootFieldChecked = false;
@@ -77,10 +89,19 @@ public class ServerDialogueHandler {
             "totem_last", "totem_used", "low_hp",
             "hurt", "fall", "fire", "drown",
             "explosion", "magic", "attack", "sniper_hit",
-            "victory", "boss_kill", "item_broken"
+            "victory", "boss_kill", "item_broken", "ally_death"
     );
     private static final Set<String> CRITICAL_KEYS = Set.of(
-            "totem_last", "totem_used", "low_hp"
+            "totem_last", "totem_used", "low_hp", "ally_death"
+    );
+
+    private static final Map<String, String> REPLY_TRIGGERS = Map.of(
+            "hurt", "reply_hurt",
+            "low_hp", "reply_low_hp",
+            "rare_ore", "reply_rare_ore",
+            "boss_kill", "reply_boss_kill",
+            "totem_used", "reply_totem",
+            "totem_last", "reply_totem"
     );
 
     private static final Set<String> BAD_FOOD_IDS = Set.of(
@@ -89,12 +110,6 @@ public class ServerDialogueHandler {
             "minecraft:chicken", "minecraft:beef", "minecraft:porkchop",
             "minecraft:mutton", "minecraft:rabbit", "minecraft:cod", "minecraft:salmon"
     );
-
-    private static final Set<String> BOSS_IDS = Set.of(
-            "minecraft:ender_dragon", "minecraft:wither",
-            "minecraft:warden", "minecraft:elder_guardian"
-    );
-
     public static void updatePlayerVoice(ServerPlayer sender, String voiceType, float voicePitch) {
         if (sender == null || !canTrigger(sender, "voice_sync", 1000L)) return;
         String cleanType = (voiceType != null) ? voiceType.toLowerCase(Locale.ROOT).trim() : "auto";
@@ -177,13 +192,44 @@ public class ServerDialogueHandler {
         ServerBroadcastPacket packet = new ServerBroadcastPacket(
                 key, sender.getUUID(), voice.voiceType, voice.voicePitch, phraseIndex
         );
+
+        List<ServerPlayer> nearbyAllies = null;
+        String replyKey = RoseloguesConfig.COMMON.enableMultiplayerReplies.get() ? REPLY_TRIGGERS.get(key) : null;
+
         for (ServerPlayer p : players) {
             if (Math.abs(p.getX() - sender.getX()) > radius || Math.abs(p.getZ() - sender.getZ()) > radius) continue;
             if (radiusSq >= p.distanceToSqr(sender)) {
                 ModNetwork.sendToPlayer(p, packet);
+                if (replyKey != null && p != sender && !p.isCreative() && !p.isSpectator() && !p.isUnderWater()) {
+                    if (nearbyAllies == null) nearbyAllies = new ArrayList<>();
+                    nearbyAllies.add(p);
+                }
             }
         }
+
+        if (replyKey != null && nearbyAllies != null && !nearbyAllies.isEmpty()) {
+            ServerPlayer responder = nearbyAllies.get(ThreadLocalRandom.current().nextInt(nearbyAllies.size()));
+            scheduleDelayedDialogue(sender.getServer(), level, responder.getUUID(), sender.getUUID(), replyKey, radiusSq);
+        }
     }
+
+    private static void scheduleDelayedDialogue(MinecraftServer server, ServerLevel level, UUID responderUuid, UUID targetUuid, String key, double maxDistSq) {
+        if (server == null) return;
+        int minDelay = RoseloguesConfig.COMMON.replyDelayMinMs.get();
+        int maxDelay = Math.max(minDelay, RoseloguesConfig.COMMON.replyDelayMaxMs.get());
+        long delayMs = (minDelay == maxDelay) ? minDelay : ThreadLocalRandom.current().nextLong(minDelay, maxDelay + 1L);
+
+        REPLY_SCHEDULER.schedule(() -> server.execute(() -> {
+            ServerPlayer responder = level.getServer().getPlayerList().getPlayer(responderUuid);
+            if (responder == null || !responder.isAlive() || responder.level() != level) return;
+            if (targetUuid != null) {
+                ServerPlayer target = level.getServer().getPlayerList().getPlayer(targetUuid);
+                if (target != null && (target.level() != level || responder.distanceToSqr(target) > maxDistSq)) return;
+            }
+            tryTriggerDialogue(responder, key);
+        }), delayMs, TimeUnit.MILLISECONDS);
+    }
+
     public static void handleClientRequest(ServerPlayer player, String key) {
         if (player == null || !ALLOWED_CLIENT_KEYS.contains(key)) return;
         if (player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
@@ -195,7 +241,6 @@ public class ServerDialogueHandler {
 
         tryTriggerDialogue(player, key);
     }
-
     private static int countServerTotems(Player player) {
         int total = 0;
         for (int i = 0; player.getInventory().getContainerSize() > i; i++) {
@@ -290,6 +335,7 @@ public class ServerDialogueHandler {
             tryTriggerDialogue(player, "dimension_end");
         }
     }
+
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
@@ -300,20 +346,48 @@ public class ServerDialogueHandler {
             }
         }
     }
-
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
-        if (!level.dimension().equals(Level.OVERWORLD) || level.getGameTime() % 100 != 0) return;
+        long time = level.getGameTime();
 
-        String state = level.isThundering() ? "thunder" : (level.isRaining() ? "rain" : "clear");
-        String prev = weatherStateByDim.put(level.dimension().location(), state);
-        if (prev == null || prev.equals(state) || state.equals("clear")) return;
+        if (level.dimension().equals(Level.OVERWORLD) && time % 100 == 0) {
+            String state = level.isThundering() ? "thunder" : (level.isRaining() ? "rain" : "clear");
+            String prev = weatherStateByDim.put(level.dimension().location(), state);
+            if (prev != null && !prev.equals(state) && !state.equals("clear")) {
+                String key = state.equals("thunder") ? "weather_thunder" : "weather_rain";
+                for (ServerPlayer p : level.players()) {
+                    if (!p.isCreative() && !p.isSpectator() && level.canSeeSky(p.blockPosition())) {
+                        tryTriggerDialogue(p, key);
+                    }
+                }
+            }
+        }
 
-        String key = state.equals("thunder") ? "weather_thunder" : "weather_rain";
-        for (ServerPlayer p : level.players()) {
-            if (!p.isCreative() && !p.isSpectator() && level.canSeeSky(p.blockPosition())) {
-                tryTriggerDialogue(p, key);
+        if (time % 300 == 0 && RoseloguesConfig.COMMON.isTriggerEnabled("idle_chat")) {
+            List<ServerPlayer> players = level.players();
+            if (players.size() >= 2) {
+                double radius = RoseloguesConfig.COMMON.hearRadius.get();
+                double radiusSq = radius * radius;
+                ServerPlayer speaker = players.get(ThreadLocalRandom.current().nextInt(players.size()));
+                if (!speaker.isCreative() && !speaker.isSpectator() && !speaker.isUnderWater() && speaker.isAlive()) {
+                    boolean hasAllyNearby = false;
+                    for (ServerPlayer other : players) {
+                        if (other != speaker && other.isAlive() && !other.isSpectator() && speaker.distanceToSqr(other) <= radiusSq) {
+                            hasAllyNearby = true;
+                            break;
+                        }
+                    }
+                    if (hasAllyNearby) {
+                        AABB box = new AABB(speaker.getX() - 12, speaker.getY() - 6, speaker.getZ() - 12,
+                                speaker.getX() + 12, speaker.getY() + 6, speaker.getZ() + 12);
+                        Monster threat = level.getNearestEntity(Monster.class, TargetingConditions.forNonCombat().ignoreLineOfSight(),
+                                speaker, speaker.getX(), speaker.getY(), speaker.getZ(), box);
+                        if (threat == null) {
+                            tryTriggerDialogue(speaker, "idle_chat");
+                        }
+                    }
+                }
             }
         }
     }
@@ -389,14 +463,36 @@ public class ServerDialogueHandler {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.isCanceled()) return;
         LivingEntity victim = event.getEntity();
+
+        if (victim instanceof ServerPlayer deadPlayer && deadPlayer.level() instanceof ServerLevel level) {
+            double radius = RoseloguesConfig.COMMON.hearRadius.get();
+            double radiusSq = radius * radius;
+            ServerPlayer closestAlly = null;
+            double bestDistSq = radiusSq;
+            for (ServerPlayer p : level.players()) {
+                if (p != deadPlayer && p.isAlive() && !p.isCreative() && !p.isSpectator() && !p.isUnderWater()) {
+                    double dSq = p.distanceToSqr(deadPlayer);
+                    if (dSq <= bestDistSq) {
+                        bestDistSq = dSq;
+                        closestAlly = p;
+                    }
+                }
+            }
+            if (closestAlly != null) {
+                scheduleDelayedDialogue(level.getServer(), level, closestAlly.getUUID(), null, "ally_death", radiusSq);
+            }
+        }
+
         if (!(event.getSource().getEntity() instanceof ServerPlayer killer) || killer.isCreative()) return;
 
         ResourceLocation regName = ForgeRegistries.ENTITY_TYPES.getKey(victim.getType());
         String victimId = regName != null ? regName.toString() : "";
-        boolean isBoss = BOSS_IDS.contains(victimId) || (victim.getMaxHealth() >= 100.0f && victim instanceof Monster);
+        boolean isBoss = RoseloguesConfig.COMMON.isBossEntity(victimId)
+                || (victim.getMaxHealth() >= 100.0f && victim instanceof Monster);
         if (isBoss) {
             tryTriggerDialogue(killer, "boss_kill");
             return;
@@ -421,5 +517,12 @@ public class ServerDialogueHandler {
         UUID uuid = event.getEntity().getUUID();
         playerCooldowns.remove(uuid);
         playerVoices.remove(uuid);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        playerCooldowns.clear();
+        playerVoices.clear();
+        weatherStateByDim.clear();
     }
 }
