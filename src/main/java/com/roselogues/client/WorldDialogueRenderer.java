@@ -63,7 +63,8 @@ public class WorldDialogueRenderer {
         if (mc.gameMode != null && !mc.gameMode.canHurtPlayer()) {
             barHeight = 25;
         }
-        return barHeight + (isItemNameVisible(mc) ? 34 : 22);
+        int baseOffset = barHeight + (isItemNameVisible(mc) ? 38 : 24);
+        return baseOffset + RoseloguesConfig.CLIENT.ownSubtitleOffsetY.get();
     }
 
     @SubscribeEvent
