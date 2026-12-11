@@ -25,24 +25,36 @@ public class RoseloguesConfig {
     }
 
     public enum TextAnimationType {
-        NONE(""),
-        WAVE("wave"),
-        SHAKE("shake"),
-        WIGGLE("wiggle"),
-        BOUNCE("bounce"),
-        RAINBOW("rainb"),
-        GLITCH("glitch"),
-        NEON("neon"),
-        SWING("swing"),
-        TURBULENCE("turb");
+        NONE("", ""),
+        WAVE("wave", "WaveEffect"),
+        SHAKE("shake", "ShakeEffect"),
+        WIGGLE("wiggle", "WiggleEffect"),
+        BOUNCE("bounce", "BounceEffect"),
+        RAINBOW("rainb", "RainbowEffect"),
+        GLITCH("glitch", "GlitchEffect"),
+        NEON("neon", "NeonEffect"),
+        SWING("swing", "SwingEffect"),
+        TURBULENCE("turb", "TurbulenceEffect");
 
         public final String tag;
+        public final String className;
 
-        TextAnimationType(String tag) {
+        TextAnimationType(String tag, String className) {
             this.tag = tag;
+            this.className = className;
+        }
+
+        public static String classNameFromTag(String rawTag) {
+            if (rawTag == null || rawTag.isEmpty()) return "";
+            String lower = rawTag.toLowerCase(Locale.ROOT).trim();
+            for (TextAnimationType type : values()) {
+                if (type.tag.equals(lower) || type.name().toLowerCase(Locale.ROOT).equals(lower)) {
+                    return type.className;
+                }
+            }
+            return "";
         }
     }
-
     public static final List<String> ALL_TRIGGERS = List.of(
             "hand", "hunger", "eat", "eat_bad", "drink", "thirst",
             "hurt", "fall", "fire", "drown", "explosion", "magic",
@@ -122,6 +134,7 @@ public class RoseloguesConfig {
             Map.entry("vial_revive", "Revived Ally with Vial of Revival"),
             Map.entry("vial_miss", "Threw Vial of Revival at Nobody")
     );
+
     private static final Map<String, Double> DEFAULT_CHANCES = Map.ofEntries(
             Map.entry("eat", 0.55),
             Map.entry("drink", 0.55),
@@ -230,6 +243,7 @@ public class RoseloguesConfig {
         public final ForgeConfigSpec.DoubleValue hearRadius;
         public final ForgeConfigSpec.IntValue globalCombatCooldownMs;
         public final ForgeConfigSpec.IntValue globalPeaceCooldownMs;
+        public final ForgeConfigSpec.IntValue globalReplyCooldownMs;
         public final ForgeConfigSpec.BooleanValue enableMultiplayerReplies;
         public final ForgeConfigSpec.BooleanValue treatAllPlayersAsAllies;
         public final ForgeConfigSpec.IntValue replyDelayMinMs;
@@ -255,6 +269,9 @@ public class RoseloguesConfig {
             globalPeaceCooldownMs = builder
                     .comment("Global anti-spam cooldown (in milliseconds) between peaceful dialogues.")
                     .defineInRange("globalPeaceCooldownMs", 9000, 0, 120000);
+            globalReplyCooldownMs = builder
+                    .comment("Global anti-spam cooldown (in milliseconds) between multiplayer reply dialogues.")
+                    .defineInRange("globalReplyCooldownMs", 15000, 0, 120000);
             enableMultiplayerReplies = builder
                     .comment("Allow nearby players to automatically reply to each other's dialogues in multiplayer.")
                     .define("enableMultiplayerReplies", true);
