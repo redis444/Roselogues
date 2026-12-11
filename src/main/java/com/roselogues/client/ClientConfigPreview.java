@@ -93,7 +93,7 @@ public class ClientConfigPreview {
     }
 
     private static void triggerPreview(Screen screen) {
-        String voiceType = RoseloguesConfig.CLIENT.voiceType.get();
+        String voiceType = RoseloguesConfig.CLIENT.voiceType.get().name().toLowerCase(Locale.ROOT);
         float voicePitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
         float voiceVol = RoseloguesConfig.CLIENT.voiceVolume.get().floatValue();
         int typingSpeed = RoseloguesConfig.CLIENT.typingSpeedTicks.get();
@@ -113,7 +113,7 @@ public class ClientConfigPreview {
                             if (liveVal == null) continue;
 
                             if (specVal == RoseloguesConfig.CLIENT.voiceType) {
-                                voiceType = liveVal.toString();
+                                voiceType = liveVal.toString().toLowerCase(Locale.ROOT);
                             } else if (specVal == RoseloguesConfig.CLIENT.voicePitch && liveVal instanceof Number n) {
                                 voicePitch = n.floatValue();
                             } else if (specVal == RoseloguesConfig.CLIENT.voiceVolume && liveVal instanceof Number n) {
