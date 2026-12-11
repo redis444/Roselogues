@@ -34,7 +34,6 @@ import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -49,7 +48,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 @Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
 public class ClientDialogueHandler {
@@ -73,7 +76,6 @@ public class ClientDialogueHandler {
             this.charDelayMs = Math.max(1, typingSpeedTicks) * 50L;
             this.stayDurationMs = Math.max(1, stayDurationTicks) * 50L;
         }
-
         boolean updateSlice(long now) {
             long elapsed = now - startTimeMs;
             int targetSteps = (int) (elapsed / charDelayMs) + 1;
@@ -105,6 +107,7 @@ public class ClientDialogueHandler {
             return true;
         }
     }
+
     private static final List<VoiceProfile> VOICE_PROFILES = List.of(
             new VoiceProfile(SoundEvents.NOTE_BLOCK_HARP.get(), 0.72f),
             new VoiceProfile(SoundEvents.NOTE_BLOCK_FLUTE.get(), 0.65f),
@@ -140,11 +143,17 @@ public class ClientDialogueHandler {
             Map.entry("totem_used", 6), Map.entry("totem_last", 6)
     );
 
+    private static final ScheduledExecutorService ENV_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "Roselogues-EnvScanner");
+        t.setDaemon(true);
+        return t;
+    });
+    private static ScheduledFuture<?> envTask = null;
+
     private static ActiveDialogue ownDialogue = null;
     private static final Map<UUID, ActiveDialogue> worldDialogues = new HashMap<>();
     private static long cooldownUntil = 0;
     private static long handBlockUntil = 0;
-    private static long nextEnvCheckMs = 0;
 
     private static final Map<String, Long> clientTriggerCooldowns = new HashMap<>();
     private static final Map<UUID, VoiceProfile> voiceCache = new HashMap<>();
@@ -152,7 +161,6 @@ public class ClientDialogueHandler {
     private static int lastThirst = -1;
     private static boolean wasCold = false;
     private static boolean wasHot = false;
-
     private static boolean hooksInitialized = false;
     private static Method csGetTempMethod = null;
     private static Object csTraitCore = null;
@@ -191,6 +199,7 @@ public class ClientDialogueHandler {
         }
         return 0.0;
     }
+
     private static int getPlayerThirst(Player player) {
         if (thirstCap != null) {
             try {
@@ -232,7 +241,6 @@ public class ClientDialogueHandler {
         }
         return d.cachedLines;
     }
-
     public static void syncVoiceToServer() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.getConnection() != null) {
@@ -252,10 +260,22 @@ public class ClientDialogueHandler {
         voiceCache.clear();
         clientTriggerCooldowns.clear();
         syncVoiceToServer();
+
+        if (envTask != null) envTask.cancel(false);
+        envTask = ENV_SCHEDULER.scheduleAtFixedRate(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null && mc.player != null) {
+                mc.execute(ClientDialogueHandler::scanEnvironment);
+            }
+        }, 2500L, 2500L, TimeUnit.MILLISECONDS);
     }
 
     @SubscribeEvent
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        if (envTask != null) {
+            envTask.cancel(false);
+            envTask = null;
+        }
         ownDialogue = null;
         worldDialogues.clear();
         voiceCache.clear();
@@ -316,7 +336,6 @@ public class ClientDialogueHandler {
         if (custom != null) return custom.basePitch();
         return voiceCache.computeIfAbsent(uuid, u -> VOICE_PROFILES.get(Math.floorMod(u.hashCode(), VOICE_PROFILES.size()))).basePitch();
     }
-
     private static boolean canClientTrigger(String key) {
         long cooldownMs = RoseloguesConfig.COMMON.getCooldownMs(key);
         if (cooldownMs <= 0) return true;
@@ -328,6 +347,7 @@ public class ClientDialogueHandler {
         }
         return false;
     }
+
     private static void say(String category) {
         Minecraft mc = Minecraft.getInstance();
         if (!isDialogueEnabled(mc) || mc.player == null || mc.player.isUnderWater()) return;
@@ -418,7 +438,6 @@ public class ClientDialogueHandler {
         }
         scheduleVoiceSounds(mc, speaker, profile, phrase, typingSpeed, everyN, vol);
     }
-
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Post event) {
         if (ownDialogue == null || event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
@@ -477,20 +496,18 @@ public class ClientDialogueHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void onPlayerMove(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof LocalPlayer player)) return;
-        long now = System.currentTimeMillis();
-        if (now < nextEnvCheckMs) return;
-        nextEnvCheckMs = now + 2000L;
-
+    private static void scanEnvironment() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || !isDialogueEnabled(mc)) return;
         if (player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
+
         initModHooks();
 
         if (player.isAlive() && player.getHealth() > 0) {
             int curT = getPlayerThirst(player);
             if (curT >= 0) {
-                if (lastThirst != -1 && curT > lastThirst && now > handBlockUntil) {
+                if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
                     if (canClientTrigger("drink")) say("drink");
                 } else if (6 >= curT && canClientTrigger("thirst")) {
                     say("thirst");
@@ -522,7 +539,7 @@ public class ClientDialogueHandler {
         }
 
         BlockPos pos = player.blockPosition();
-        BlockState state = player.level().getBlockState(pos);
+        BlockState state = mc.level.getBlockState(pos);
         boolean isStuck = state.is(Blocks.COBWEB) || state.is(Blocks.SWEET_BERRY_BUSH);
 
         if (isColdNow && canClientTrigger("freeze")) {
@@ -534,9 +551,9 @@ public class ClientDialogueHandler {
         } else if (6 >= player.getFoodData().getFoodLevel() && canClientTrigger("hunger")) {
             say("hunger");
         } else {
-            int blockLight = player.level().getBrightness(LightLayer.BLOCK, pos);
-            int skyLight = player.level().getBrightness(LightLayer.SKY, pos);
-            long timeOfDay = player.level().getDayTime() % 24000L;
+            int blockLight = mc.level.getBrightness(LightLayer.BLOCK, pos);
+            int skyLight = mc.level.getBrightness(LightLayer.SKY, pos);
+            long timeOfDay = mc.level.getDayTime() % 24000L;
             boolean isRealNight = (timeOfDay >= 13000L && 23000L >= timeOfDay);
             boolean isDark = (2 >= blockLight) && (skyLight == 0 || isRealNight);
 
