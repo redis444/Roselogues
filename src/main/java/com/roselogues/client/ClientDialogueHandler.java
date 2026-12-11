@@ -2,6 +2,7 @@ package com.roselogues.client;
 
 import com.roselogues.RoseloguesMod;
 import com.roselogues.config.PhraseManager;
+import com.roselogues.config.RoseloguesConfig;
 import com.roselogues.network.ClientSayPacket;
 import com.roselogues.network.ModNetwork;
 import net.minecraft.client.Minecraft;
@@ -49,7 +50,9 @@ public class ClientDialogueHandler {
         final int priority;
         final String text;
         int charIndex = 0;
+        int spokenChars = 0;
         int ticks = 0;
+        int finishTick = -1;
 
         ActiveDialogue(String speakerName, UUID speakerUuid, VoiceProfile voice, int priority, String text) {
             this.speakerName = speakerName;
@@ -98,13 +101,13 @@ public class ClientDialogueHandler {
     private static boolean wasCold = false;
     private static boolean wasHot = false;
 
-    // Reflection cache for Cold Sweat & Thirst Was Reclaimed
     private static boolean hooksInitialized = false;
     private static Method csGetTempMethod = null;
     private static Object csTraitCore = null;
     private static Capability<?> thirstCap = null;
     private static Method getThirstMethod = null;
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static void initModHooks() {
         if (hooksInitialized) return;
         hooksInitialized = true;
@@ -176,6 +179,7 @@ public class ClientDialogueHandler {
     }
 
     private static void say(String category) {
+        if (!RoseloguesConfig.CLIENT.enabled.get()) return;
         int p = PRIORITIES.getOrDefault(category, 1);
         if ((currentDialogue != null && currentDialogue.priority >= p) || (currentDialogue == null && 5 > p && cooldownUntil > System.currentTimeMillis())) {
             return;
@@ -184,12 +188,21 @@ public class ClientDialogueHandler {
         cooldownUntil = System.currentTimeMillis() + 5000L;
     }
     public static void onBroadcastReceived(String category, String speakerName, UUID speakerUuid) {
+        if (!RoseloguesConfig.CLIENT.enabled.get()) return;
         int p = PRIORITIES.getOrDefault(category, 1);
         if (currentDialogue != null && currentDialogue.priority >= p) return;
 
-        Minecraft mc = Minecraft.getInstance();
-        String langCode = mc.getLanguageManager().getSelected();
-        String lang = (langCode != null && langCode.equalsIgnoreCase("ru_ru")) ? "ru" : "en";
+        String mode = RoseloguesConfig.CLIENT.languageMode.get();
+        String lang;
+        if ("ru".equalsIgnoreCase(mode)) {
+            lang = "ru";
+        } else if ("en".equalsIgnoreCase(mode)) {
+            lang = "en";
+        } else {
+            Minecraft mc = Minecraft.getInstance();
+            String langCode = mc.getLanguageManager().getSelected();
+            lang = (langCode != null && langCode.equalsIgnoreCase("ru_ru")) ? "ru" : "en";
+        }
 
         String phrase = PhraseManager.pickPhrase(lang, category);
         if (phrase == null || phrase.isEmpty()) return;
@@ -200,6 +213,11 @@ public class ClientDialogueHandler {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        if (!RoseloguesConfig.CLIENT.enabled.get()) {
+            currentDialogue = null;
+            return;
+        }
+
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) return;
@@ -227,12 +245,12 @@ public class ClientDialogueHandler {
 
         // 2. Периодические проверки раз в 2 секунды (40 тиков)
         if (player.tickCount % 40 == 0 && !player.isCreative() && !player.isSpectator()) {
-            // Жажда и питье (Thirst Was Reclaimed)
             if (player.getHealth() > 0) {
                 int curT = getPlayerThirst(player);
                 if (curT >= 0) {
                     if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
-                        if (0.55 > ThreadLocalRandom.current().nextDouble() && canClientTrigger("drink", 45000L)) {
+                        double drinkChance = RoseloguesConfig.CLIENT.chanceDrink.get();
+                        if (drinkChance > ThreadLocalRandom.current().nextDouble() && canClientTrigger("drink", 45000L)) {
                             say("drink");
                         }
                     } else if (6 >= curT && canClientTrigger("thirst", 180000L)) {
@@ -242,7 +260,6 @@ public class ClientDialogueHandler {
                 }
             }
 
-            // Температура Cold Sweat и замерзание
             double temp = getBodyTemperature(player);
             boolean isColdNow = (player.getTicksFrozen() >= 60 || -50.0 >= temp);
             boolean isHotNow = (temp >= 50.0);
@@ -263,7 +280,6 @@ public class ClientDialogueHandler {
                 if (canClientTrigger("cool_down", 120000L)) say("cool_down");
             }
 
-            // Приоритетные состояния тела и окружения
             BlockPos pos = player.blockPosition();
             BlockState state = mc.level.getBlockState(pos);
             boolean isStuck = state.is(Blocks.COBWEB) || state.is(Blocks.SWEET_BERRY_BUSH);
@@ -293,32 +309,47 @@ public class ClientDialogueHandler {
             }
         }
 
-        // 3. Отрисовка текста над хотбаром и 3D-звук голоса
+        // 3. Отрисовка текста над хотбаром и 3D-звук голоса с настройками из GUI Configured
         if (currentDialogue == null) return;
         currentDialogue.ticks++;
 
         String text = currentDialogue.text;
+        int typingSpeed = RoseloguesConfig.CLIENT.typingSpeedTicks.get();
+
         if (text.length() > currentDialogue.charIndex) {
-            while (text.length() > currentDialogue.charIndex && text.charAt(currentDialogue.charIndex) == '§') {
-                currentDialogue.charIndex += 2;
-            }
-            if (text.length() > currentDialogue.charIndex) {
-                char ch = text.charAt(currentDialogue.charIndex);
-                currentDialogue.charIndex++;
+            if (currentDialogue.ticks % typingSpeed == 0) {
+                while (text.length() > currentDialogue.charIndex && text.charAt(currentDialogue.charIndex) == '§') {
+                    currentDialogue.charIndex += 2;
+                }
+                if (text.length() > currentDialogue.charIndex) {
+                    char ch = text.charAt(currentDialogue.charIndex);
+                    currentDialogue.charIndex++;
 
-                String visible = "§e" + currentDialogue.speakerName + "§f: " + text.substring(0, currentDialogue.charIndex);
-                player.displayClientMessage(Component.literal(visible), true);
+                    String visible = "§e" + currentDialogue.speakerName + "§f: " + text.substring(0, currentDialogue.charIndex);
+                    player.displayClientMessage(Component.literal(visible), true);
 
-                if (" .,!?-".indexOf(ch) == -1 && currentDialogue.charIndex % 2 == 1) {
-                    Player speaker = mc.level.getPlayerByUUID(currentDialogue.speakerUuid);
-                    if (speaker == null) speaker = player;
-                    float pitch = currentDialogue.voice.basePitch + ThreadLocalRandom.current().nextFloat() * 0.12f;
-                    mc.level.playLocalSound(speaker.getX(), speaker.getY(), speaker.getZ(), currentDialogue.voice.sound, SoundSource.PLAYERS, 0.65f, pitch, false);
+                    if (" .,!?-".indexOf(ch) == -1) {
+                        currentDialogue.spokenChars++;
+                        int everyN = RoseloguesConfig.CLIENT.soundEveryNChars.get();
+                        float vol = RoseloguesConfig.CLIENT.voiceVolume.get().floatValue();
+                        if (vol > 0.0f && currentDialogue.spokenChars % everyN == 1) {
+                            Player speaker = mc.level.getPlayerByUUID(currentDialogue.speakerUuid);
+                            if (speaker == null) speaker = player;
+                            float pitch = currentDialogue.voice.basePitch + ThreadLocalRandom.current().nextFloat() * 0.12f;
+                            mc.level.playLocalSound(speaker.getX(), speaker.getY(), speaker.getZ(), currentDialogue.voice.sound, SoundSource.PLAYERS, vol, pitch, false);
+                        }
+                    }
                 }
             }
-        } else if (currentDialogue.ticks > text.length() + 35) {
-            currentDialogue = null;
-            cooldownUntil = System.currentTimeMillis() + 5000L;
+            if (currentDialogue.charIndex >= text.length()) {
+                currentDialogue.finishTick = currentDialogue.ticks;
+            }
+        } else {
+            int stayTicks = RoseloguesConfig.CLIENT.stayDurationTicks.get();
+            if (currentDialogue.finishTick != -1 && currentDialogue.ticks - currentDialogue.finishTick > stayTicks) {
+                currentDialogue = null;
+                cooldownUntil = System.currentTimeMillis() + 5000L;
+            }
         }
     }
 }
