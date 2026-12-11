@@ -28,7 +28,7 @@ public class RoseloguesConfig {
     private static final Map<String, Double> DEFAULT_CHANCES = Map.ofEntries(
             Map.entry("eat", 0.55),
             Map.entry("drink", 0.55),
-            Map.entry("attack", 0.25),
+            Map.entry("attack", 0.45),
             Map.entry("sniper_hit", 0.65),
             Map.entry("low_hp", 0.50),
             Map.entry("victory", 0.50),
