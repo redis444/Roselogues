@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(RoseloguesMod.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -30,9 +30,15 @@ public class ModNetwork {
                 .encoder(ServerBroadcastPacket::encode)
                 .consumerMainThread(ServerBroadcastPacket::handle)
                 .add();
+
+        CHANNEL.messageBuilder(ClientVoiceSyncPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .decoder(ClientVoiceSyncPacket::decode)
+                .encoder(ClientVoiceSyncPacket::encode)
+                .consumerMainThread(ClientVoiceSyncPacket::handle)
+                .add();
     }
 
-    public static void sendToServer(ClientSayPacket packet) {
+    public static void sendToServer(Object packet) {
         CHANNEL.sendToServer(packet);
     }
 
