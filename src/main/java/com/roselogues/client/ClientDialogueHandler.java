@@ -58,6 +58,8 @@ public class ClientDialogueHandler {
     private record VoiceProfile(SoundEvent sound, float basePitch) {}
 
     private static class ActiveDialogue {
+        private static final long FADE_OUT_MS = 500L;
+
         final int priority;
         final String text;
         final long startTimeMs;
@@ -66,6 +68,7 @@ public class ClientDialogueHandler {
         int lastRenderedChars = 0;
         String lastRenderedSlice = "";
         List<FormattedCharSequence> cachedLines = List.of();
+        int currentAlpha = 255;
 
         ActiveDialogue(int priority, String text, int typingSpeedTicks, int stayDurationTicks) {
             this.priority = priority;
@@ -93,9 +96,18 @@ public class ClientDialogueHandler {
 
             if (idx >= len) {
                 long typingTotalMs = steps * charDelayMs;
-                if (elapsed > typingTotalMs + stayDurationMs) {
+                long totalDurationMs = typingTotalMs + stayDurationMs;
+                if (elapsed > totalDurationMs) {
                     return false;
                 }
+                long remainingMs = totalDurationMs - elapsed;
+                if (remainingMs < FADE_OUT_MS) {
+                    currentAlpha = Math.max(5, (int) ((remainingMs * 255L) / FADE_OUT_MS));
+                } else {
+                    currentAlpha = 255;
+                }
+            } else {
+                currentAlpha = 255;
             }
 
             if (idx != lastRenderedChars) {
@@ -125,22 +137,25 @@ public class ClientDialogueHandler {
     );
 
     private static final Map<String, Integer> PRIORITIES = Map.ofEntries(
+            Map.entry("idle_chat", 1),
             Map.entry("weather_rain", 1), Map.entry("weather_thunder", 1), Map.entry("darkness", 1),
             Map.entry("hunger", 1), Map.entry("thirst", 1),
+            Map.entry("reply_hurt", 2), Map.entry("reply_rare_ore", 2),
             Map.entry("warm_up", 2), Map.entry("cool_down", 2), Map.entry("eat", 2),
             Map.entry("drink", 2), Map.entry("hand", 2), Map.entry("fishing", 2),
             Map.entry("loot_chest", 2), Map.entry("tame", 2), Map.entry("rare_ore", 2),
+            Map.entry("reply_low_hp", 3), Map.entry("reply_boss_kill", 3), Map.entry("reply_totem", 3),
             Map.entry("stuck", 3), Map.entry("eat_bad", 3), Map.entry("freeze", 3),
             Map.entry("heat", 3), Map.entry("poison", 3), Map.entry("dimension_nether", 3),
             Map.entry("dimension_end", 3), Map.entry("attack", 3), Map.entry("sniper_hit", 3),
             Map.entry("fall", 3),
+            Map.entry("ally_death", 4),
             Map.entry("victory", 4), Map.entry("boss_kill", 4), Map.entry("warden_darkness", 4),
             Map.entry("item_broken", 4), Map.entry("magic", 4), Map.entry("explosion", 4),
             Map.entry("fire", 4), Map.entry("drown", 4), Map.entry("hurt", 4),
             Map.entry("low_hp", 5),
             Map.entry("totem_used", 6), Map.entry("totem_last", 6)
     );
-
     private static final ScheduledExecutorService ENV_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "Roselogues-EnvScanner");
         t.setDaemon(true);
@@ -215,6 +230,7 @@ public class ClientDialogueHandler {
         }
         return -1;
     }
+
     private static boolean isDialogueEnabled(Minecraft mc) {
         if (mc.level == null) return false;
         return mc.isLocalServer()
@@ -242,6 +258,10 @@ public class ClientDialogueHandler {
         return ownDialogue.lastRenderedSlice.isEmpty() ? null : ownDialogue.lastRenderedSlice;
     }
 
+    public static int getOwnAlpha() {
+        return ownDialogue != null ? ownDialogue.currentAlpha : 255;
+    }
+
     public static List<FormattedCharSequence> getCachedWorldLines(UUID playerUuid, Minecraft mc) {
         ActiveDialogue d = worldDialogues.get(playerUuid);
         if (d == null) return null;
@@ -256,10 +276,15 @@ public class ClientDialogueHandler {
         return d.cachedLines;
     }
 
+    public static int getWorldAlpha(UUID playerUuid) {
+        ActiveDialogue d = worldDialogues.get(playerUuid);
+        return d != null ? d.currentAlpha : 255;
+    }
+
     public static void syncVoiceToServer() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.getConnection() != null) {
-            String type = RoseloguesConfig.CLIENT.voiceType.get();
+            String type = RoseloguesConfig.CLIENT.voiceType.get().name().toLowerCase(Locale.ROOT);
             float pitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
             ModNetwork.sendToServer(new ClientVoiceSyncPacket(type, pitch));
         }
@@ -319,7 +344,7 @@ public class ClientDialogueHandler {
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getUUID().equals(speakerUuid)) {
-            chosen = RoseloguesConfig.CLIENT.voiceType.get().toLowerCase(Locale.ROOT).trim();
+            chosen = RoseloguesConfig.CLIENT.voiceType.get().name().toLowerCase(Locale.ROOT);
             customPitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
         }
 
@@ -405,6 +430,7 @@ public class ClientDialogueHandler {
             step++;
         }
     }
+
     public static void onBroadcastReceived(String category, UUID speakerUuid, String voiceType, float voicePitch, int phraseIndex) {
         if (category == null || speakerUuid == null) return;
         Minecraft mc = Minecraft.getInstance();
@@ -420,11 +446,11 @@ public class ClientDialogueHandler {
             return;
         }
 
-        String mode = RoseloguesConfig.CLIENT.languageMode.get();
+        RoseloguesConfig.LanguageMode mode = RoseloguesConfig.CLIENT.languageMode.get();
         String lang;
-        if ("ru".equalsIgnoreCase(mode)) {
+        if (mode == RoseloguesConfig.LanguageMode.RU) {
             lang = "ru";
-        } else if ("en".equalsIgnoreCase(mode)) {
+        } else if (mode == RoseloguesConfig.LanguageMode.EN) {
             lang = "en";
         } else {
             String langCode = mc.getLanguageManager().getSelected();
@@ -452,7 +478,6 @@ public class ClientDialogueHandler {
         }
         scheduleVoiceSounds(mc, speaker, profile, phrase, typingSpeed, everyN, vol);
     }
-
     @SubscribeEvent
     public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty event) {
         checkHandDrink(event.getEntity());
@@ -546,7 +571,9 @@ public class ClientDialogueHandler {
             say("stuck");
         } else if (6 >= player.getFoodData().getFoodLevel() && canClientTrigger("hunger")) {
             say("hunger");
-        } else {
+        } else if (!mc.level.dimensionType().hasCeiling()
+                && !mc.level.dimensionType().hasFixedTime()
+                && !player.hasEffect(MobEffects.NIGHT_VISION)) {
             int blockLight = mc.level.getBrightness(LightLayer.BLOCK, pos);
             int skyLight = mc.level.getBrightness(LightLayer.SKY, pos);
             long timeOfDay = mc.level.getDayTime() % 24000L;
