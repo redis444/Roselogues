@@ -44,7 +44,7 @@ public class ClientDialogueHandler {
     private record VoiceProfile(SoundEvent sound, float basePitch) {}
 
     private static class ActiveDialogue {
-        final String speakerName;
+        final String formattedPrefix;
         final UUID speakerUuid;
         final VoiceProfile voice;
         final int priority;
@@ -55,7 +55,7 @@ public class ClientDialogueHandler {
         int finishTick = -1;
 
         ActiveDialogue(String speakerName, UUID speakerUuid, VoiceProfile voice, int priority, String text) {
-            this.speakerName = speakerName;
+            this.formattedPrefix = "§e" + speakerName + "§f: ";
             this.speakerUuid = speakerUuid;
             this.voice = voice;
             this.priority = priority;
@@ -159,11 +159,7 @@ public class ClientDialogueHandler {
 
     private static VoiceProfile getVoiceForUuid(UUID uuid) {
         return voiceCache.computeIfAbsent(uuid, u -> {
-            String str = u.toString();
-            int hash = 0;
-            for (int i = 0; str.length() > i; i++) {
-                hash = ((hash << 5) - hash) + str.charAt(i);
-            }
+            int hash = u.hashCode();
             return VOICE_PROFILES.get(Math.abs(hash) % VOICE_PROFILES.size());
         });
     }
@@ -224,7 +220,6 @@ public class ClientDialogueHandler {
 
         initModHooks();
 
-        // 1. Попытка попить руками (ПКМ в приседе по воде с обеими пустыми руками при жажде < 20)
         boolean rDown = mc.options.keyUse.isDown();
         if (rDown && !wasRightClickDown && player.isCrouching()
                 && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
@@ -243,7 +238,6 @@ public class ClientDialogueHandler {
         }
         wasRightClickDown = rDown;
 
-        // 2. Периодические проверки раз в 2 секунды (40 тиков)
         if (player.tickCount % 40 == 0 && !player.isCreative() && !player.isSpectator()) {
             if (player.getHealth() > 0) {
                 int curT = getPlayerThirst(player);
@@ -309,7 +303,6 @@ public class ClientDialogueHandler {
             }
         }
 
-        // 3. Отрисовка текста над хотбаром и 3D-звук голоса с настройками из GUI Configured
         if (currentDialogue == null) return;
         currentDialogue.ticks++;
 
@@ -325,7 +318,7 @@ public class ClientDialogueHandler {
                     char ch = text.charAt(currentDialogue.charIndex);
                     currentDialogue.charIndex++;
 
-                    String visible = "§e" + currentDialogue.speakerName + "§f: " + text.substring(0, currentDialogue.charIndex);
+                    String visible = currentDialogue.formattedPrefix + text.substring(0, currentDialogue.charIndex);
                     player.displayClientMessage(Component.literal(visible), true);
 
                     if (" .,!?-".indexOf(ch) == -1) {
