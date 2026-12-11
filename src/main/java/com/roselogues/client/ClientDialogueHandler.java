@@ -74,7 +74,6 @@ public class ClientDialogueHandler {
             new VoiceProfile(SoundEvents.NOTE_BLOCK_BANJO.get(), 0.70f),
             new VoiceProfile(SoundEvents.NOTE_BLOCK_BASS.get(), 0.82f)
     );
-
     private static final Map<String, VoiceProfile> NAMED_VOICES = Map.of(
             "harp", VOICE_PROFILES.get(0),
             "flute", VOICE_PROFILES.get(1),
@@ -83,6 +82,7 @@ public class ClientDialogueHandler {
             "banjo", VOICE_PROFILES.get(4),
             "bass", VOICE_PROFILES.get(5)
     );
+
     private static final Map<String, Integer> PRIORITIES = Map.ofEntries(
             Map.entry("weather_rain", 1), Map.entry("weather_thunder", 1), Map.entry("darkness", 1),
             Map.entry("hunger", 1), Map.entry("thirst", 1),
@@ -107,6 +107,7 @@ public class ClientDialogueHandler {
 
     private static final Map<String, Long> clientTriggerCooldowns = new HashMap<>();
     private static final Map<UUID, VoiceProfile> voiceCache = new HashMap<>();
+    private static final StringBuilder chatBuffer = new StringBuilder(128);
 
     private static int lastThirst = -1;
     private static boolean wasCold = false;
@@ -150,7 +151,6 @@ public class ClientDialogueHandler {
         }
         return 0.0;
     }
-
     private static int getPlayerThirst(Player player) {
         if (thirstCap != null) {
             try {
@@ -167,6 +167,7 @@ public class ClientDialogueHandler {
         }
         return -1;
     }
+
     private static boolean isDialogueEnabled(Minecraft mc) {
         if (mc.level == null) return false;
         return mc.isLocalServer()
@@ -189,7 +190,16 @@ public class ClientDialogueHandler {
         wasCold = false;
         wasHot = false;
         currentDialogue = null;
+        voiceCache.clear();
+        clientTriggerCooldowns.clear();
         syncVoiceToServer();
+    }
+
+    @SubscribeEvent
+    public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        currentDialogue = null;
+        voiceCache.clear();
+        clientTriggerCooldowns.clear();
     }
 
     @SubscribeEvent
@@ -219,7 +229,7 @@ public class ClientDialogueHandler {
         if (custom != null) {
             return customPitch > 0.0f ? new VoiceProfile(custom.sound(), customPitch) : custom;
         }
-        VoiceProfile auto = voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.abs(u.hashCode()) % VOICE_PROFILES.size()));
+        VoiceProfile auto = voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.floorMod(u.hashCode(), VOICE_PROFILES.size())));
         return customPitch > 0.0f ? new VoiceProfile(auto.sound(), customPitch) : auto;
     }
 
@@ -234,7 +244,6 @@ public class ClientDialogueHandler {
         }
         return false;
     }
-
     private static void say(String category) {
         Minecraft mc = Minecraft.getInstance();
         if (!isDialogueEnabled(mc) || mc.player == null || mc.player.isUnderWater()) return;
@@ -285,6 +294,7 @@ public class ClientDialogueHandler {
 
         currentDialogue = new ActiveDialogue(safeName, speakerUuid, resolveVoice(speakerUuid, voiceType, voicePitch), p, phrase);
     }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -401,13 +411,14 @@ public class ClientDialogueHandler {
                     currentDialogue.charIndex += 2;
                 }
                 if (text.length() > currentDialogue.charIndex) {
-                    char ch = text.charAt(currentDialogue.charIndex);
-                    currentDialogue.charIndex++;
+                    int cp = text.codePointAt(currentDialogue.charIndex);
+                    currentDialogue.charIndex += Character.charCount(cp);
 
-                    String visible = currentDialogue.formattedPrefix + text.substring(0, currentDialogue.charIndex);
-                    player.displayClientMessage(Component.literal(visible), true);
+                    chatBuffer.setLength(0);
+                    chatBuffer.append(currentDialogue.formattedPrefix).append(text, 0, currentDialogue.charIndex);
+                    player.displayClientMessage(Component.literal(chatBuffer.toString()), true);
 
-                    if (" .,!?-".indexOf(ch) == -1) {
+                    if (cp != ' ' && cp != '.' && cp != ',' && cp != '!' && cp != '?' && cp != '-') {
                         currentDialogue.spokenChars++;
                         int everyN = RoseloguesConfig.CLIENT.soundEveryNChars.get();
                         float vol = RoseloguesConfig.CLIENT.voiceVolume.get().floatValue();
