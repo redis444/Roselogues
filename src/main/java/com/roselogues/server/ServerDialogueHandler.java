@@ -56,19 +56,10 @@ public class ServerDialogueHandler {
     private static Field lootTableField = null;
     private static boolean lootFieldChecked = false;
 
-    private static final Map<String, Long> ALLOWED_CLIENT_KEYS = Map.ofEntries(
-            Map.entry("hand", 15000L),
-            Map.entry("drink", 45000L),
-            Map.entry("thirst", 150000L),
-            Map.entry("hunger", 150000L),
-            Map.entry("darkness", 200000L),
-            Map.entry("poison", 90000L),
-            Map.entry("freeze", 110000L),
-            Map.entry("warm_up", 110000L),
-            Map.entry("heat", 110000L),
-            Map.entry("cool_down", 110000L),
-            Map.entry("stuck", 55000L),
-            Map.entry("warden_darkness", 110000L)
+    private static final Set<String> ALLOWED_CLIENT_KEYS = Set.of(
+            "hand", "drink", "thirst", "hunger",
+            "darkness", "poison", "freeze", "warm_up",
+            "heat", "cool_down", "stuck", "warden_darkness"
     );
 
     private static final Set<String> COMBAT_KEYS = Set.of(
@@ -93,7 +84,6 @@ public class ServerDialogueHandler {
             "minecraft:ender_dragon", "minecraft:wither",
             "minecraft:warden", "minecraft:elder_guardian"
     );
-
     private static boolean hasUnopenedLootTable(RandomizableContainerBlockEntity container) {
         if (!lootFieldChecked) {
             lootFieldChecked = true;
@@ -118,6 +108,10 @@ public class ServerDialogueHandler {
             return true;
         }
         return false;
+    }
+
+    public static boolean canTriggerEvent(Player player, String key) {
+        return canTrigger(player, key, RoseloguesConfig.COMMON.getCooldownMs(key));
     }
 
     public static void broadcastDialogue(ServerPlayer sender, String key) {
@@ -151,8 +145,7 @@ public class ServerDialogueHandler {
     }
 
     public static void handleClientRequest(ServerPlayer player, String key) {
-        Long minCd = ALLOWED_CLIENT_KEYS.get(key);
-        if (minCd != null && canTrigger(player, "client_" + key, minCd)) {
+        if (ALLOWED_CLIENT_KEYS.contains(key) && canTriggerEvent(player, key)) {
             broadcastDialogue(player, key);
         }
     }
@@ -188,116 +181,13 @@ public class ServerDialogueHandler {
         }
         return false;
     }
-
-    @SubscribeEvent
-    public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
-        ItemStack item = event.getItem();
-        if (!item.isEdible()) return;
-
-        if (isBadFood(item)) {
-            if (canTrigger(player, "eat_bad", 30000L)) {
-                broadcastDialogue(player, "eat_bad");
-            }
-        } else if (canTrigger(player, "eat", 45000L)) {
-            broadcastDialogue(player, "eat");
-        }
-    }
-    @SubscribeEvent
-    public static void onItemBroken(PlayerDestroyItemEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
-            if (event.getOriginal().isDamageableItem() && canTrigger(player, "item_broken", 30000L)) {
-                broadcastDialogue(player, "item_broken");
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onBlockBroken(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
-        var state = event.getState();
-        if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE) || state.is(Blocks.ANCIENT_DEBRIS)) {
-            if (canTrigger(player, "rare_ore", 120000L)) {
-                broadcastDialogue(player, "rare_ore");
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
-        BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
-        if (be instanceof RandomizableContainerBlockEntity container && hasUnopenedLootTable(container)) {
-            if (canTrigger(player, "loot_chest", 90000L)) {
-                broadcastDialogue(player, "loot_chest");
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onItemFished(ItemFishedEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative() && !player.isSpectator()) {
-            if (!event.getDrops().isEmpty() && canTrigger(player, "fishing", 45000L)) {
-                broadcastDialogue(player, "fishing");
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onAnimalTame(AnimalTameEvent event) {
-        if (event.getTamer() instanceof ServerPlayer player && !player.isCreative()) {
-            if (canTrigger(player, "tame", 45000L)) {
-                broadcastDialogue(player, "tame");
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
-        ResourceLocation toDim = event.getTo().location();
-        if (toDim.equals(Level.NETHER.location())) {
-            if (canTrigger(player, "dimension_nether", 240000L)) broadcastDialogue(player, "dimension_nether");
-        } else if (toDim.equals(Level.END.location())) {
-            if (canTrigger(player, "dimension_end", 240000L)) broadcastDialogue(player, "dimension_end");
-        }
-    }
-
-    @SubscribeEvent
-    public static void onExplosion(ExplosionEvent.Detonate event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        Vec3 pos = event.getExplosion().getPosition();
-        for (ServerPlayer p : level.players()) {
-            if (!p.isCreative() && !p.isSpectator() && 196.0 >= p.distanceToSqr(pos) && canTrigger(p, "explosion", 30000L)) {
-                broadcastDialogue(p, "explosion");
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
-        if (!level.dimension().equals(Level.OVERWORLD) || level.getGameTime() % 100 != 0) return;
-
-        String state = level.isThundering() ? "thunder" : (level.isRaining() ? "rain" : "clear");
-        String prev = weatherStateByDim.put(level.dimension().location(), state);
-        if (prev == null || prev.equals(state) || state.equals("clear")) return;
-
-        String key = state.equals("thunder") ? "weather_thunder" : "weather_rain";
-        for (ServerPlayer p : level.players()) {
-            if (!p.isCreative() && !p.isSpectator() && level.canSeeSky(p.blockPosition()) && canTrigger(p, key, 240000L)) {
-                broadcastDialogue(p, key);
-            }
-        }
-    }
-
     @SubscribeEvent
     public static void onTotemUsed(LivingUseTotemEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
-            long totemCd = RoseloguesConfig.COMMON.totemCooldownMs.get();
-            if (canTrigger(player, "totem", totemCd)) {
-                int totalInInv = countServerTotems(player);
-                broadcastDialogue(player, 2 >= totalInInv ? "totem_last" : "totem_used");
+            int remaining = countServerTotems(player);
+            String key = (remaining == 0) ? "totem_last" : "totem_used";
+            if (canTriggerEvent(player, key)) {
+                broadcastDialogue(player, key);
             }
         }
     }
@@ -320,35 +210,34 @@ public class ServerDialogueHandler {
                     || dmgType.equals("trident") || dmgType.equals("fireball")
                     || dmgType.equals("mob_projectile") || dmgType.equals("fall");
 
-            if (remHp > 0 && 6.0f >= remHp && isCombatOrFall && canTrigger(player, "low_hp", 90000L)) {
+            if (remHp > 0 && 6.0f >= remHp && isCombatOrFall && canTriggerEvent(player, "low_hp")) {
                 broadcastDialogue(player, "low_hp");
-            } else if ((dmgType.contains("cold") || dmgType.equals("freeze")) && canTrigger(player, "client_freeze", 110000L)) {
+            } else if ((dmgType.contains("cold") || dmgType.equals("freeze")) && canTriggerEvent(player, "freeze")) {
                 broadcastDialogue(player, "freeze");
-            } else if (dmgType.contains("hot") && canTrigger(player, "client_heat", 110000L)) {
+            } else if (dmgType.contains("hot") && canTriggerEvent(player, "heat")) {
                 broadcastDialogue(player, "heat");
-            } else if ((dmgType.equals("fall") || dmgType.equals("stalagmite") || dmgType.equals("flyIntoWall")) && event.getAmount() >= 3.0f && canTrigger(player, "fall", 30000L)) {
+            } else if ((dmgType.equals("fall") || dmgType.equals("stalagmite") || dmgType.equals("flyIntoWall")) && event.getAmount() >= 3.0f && canTriggerEvent(player, "fall")) {
                 broadcastDialogue(player, "fall");
-            } else if ((dmgType.equals("inFire") || dmgType.equals("onFire") || dmgType.equals("lava") || dmgType.equals("hotFloor")) && canTrigger(player, "fire", 35000L)) {
+            } else if ((dmgType.equals("inFire") || dmgType.equals("onFire") || dmgType.equals("lava") || dmgType.equals("hotFloor")) && canTriggerEvent(player, "fire")) {
                 broadcastDialogue(player, "fire");
-            } else if ((dmgType.equals("drown") || dmgType.equals("inWall")) && canTrigger(player, "drown", 35000L)) {
+            } else if ((dmgType.equals("drown") || dmgType.equals("inWall")) && canTriggerEvent(player, "drown")) {
                 broadcastDialogue(player, "drown");
-            } else if ((dmgType.equals("magic") || dmgType.equals("indirectMagic") || dmgType.equals("wither") || dmgType.equals("thorns")) && event.getAmount() >= 2.0f && canTrigger(player, "magic", 35000L)) {
+            } else if ((dmgType.equals("magic") || dmgType.equals("indirectMagic") || dmgType.equals("wither") || dmgType.equals("thorns")) && event.getAmount() >= 2.0f && canTriggerEvent(player, "magic")) {
                 broadcastDialogue(player, "magic");
-            } else if ((source.getEntity() != null || dmgType.equals("arrow") || dmgType.equals("trident") || dmgType.equals("fireball") || dmgType.equals("mob_projectile")) && event.getAmount() >= 2.0f && canTrigger(player, "hurt", 20000L)) {
+            } else if ((source.getEntity() != null || dmgType.equals("arrow") || dmgType.equals("trident") || dmgType.equals("fireball") || dmgType.equals("mob_projectile")) && event.getAmount() >= 2.0f && canTriggerEvent(player, "hurt")) {
                 broadcastDialogue(player, "hurt");
             }
         }
-
         if (source.getEntity() instanceof ServerPlayer attacker && !attacker.isCreative() && event.getAmount() >= 2.0f) {
             double distSq = attacker.distanceToSqr(target);
             boolean isRanged = dmgType.equals("arrow") || dmgType.equals("trident") || source.getDirectEntity() != attacker;
-            if (isRanged && distSq >= 625.0 && canTrigger(attacker, "sniper_hit", 45000L)) {
+            if (isRanged && distSq >= 625.0 && canTriggerEvent(attacker, "sniper_hit")) {
                 broadcastDialogue(attacker, "sniper_hit");
                 return;
             }
             boolean isEnemy = target instanceof Monster || target instanceof Player;
             boolean isAggro = target instanceof Monster m && m.getTarget() != null && m.getTarget().getUUID().equals(attacker.getUUID());
-            if ((isEnemy || isAggro) && canTrigger(attacker, "attack", 30000L)) {
+            if ((isEnemy || isAggro) && canTriggerEvent(attacker, "attack")) {
                 broadcastDialogue(attacker, "attack");
             }
         }
@@ -362,12 +251,12 @@ public class ServerDialogueHandler {
         ResourceLocation regName = ForgeRegistries.ENTITY_TYPES.getKey(victim.getType());
         String victimId = regName != null ? regName.toString() : "";
         boolean isBoss = BOSS_IDS.contains(victimId) || (victim.getMaxHealth() >= 100.0f && victim instanceof Monster);
-        if (isBoss && canTrigger(killer, "boss_kill", 60000L)) {
+        if (isBoss && canTriggerEvent(killer, "boss_kill")) {
             broadcastDialogue(killer, "boss_kill");
             return;
         }
 
-        if (!(victim instanceof Monster || victim instanceof Player) || !canTrigger(killer, "victory", 60000L)) {
+        if (!(victim instanceof Monster || victim instanceof Player) || !canTriggerEvent(killer, "victory")) {
             return;
         }
 
