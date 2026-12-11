@@ -171,6 +171,46 @@
       "We're friends now!",
       "Let's go, pal.",
       "That wasn't so hard."
+    ],
+    "ally_death": [
+      "No! Hang in there!",
+      "I'll avenge you!",
+      "Hold on, don't leave me alone here!"
+    ],
+    "idle_chat": [
+      "Quiet today, isn't it?",
+      "Glad to have some company out here.",
+      "Stay close, who knows what's lurking around."
+    ],
+    "reply_hurt": [
+      "Watch your back!",
+      "You alright over there?",
+      "Need a hand?"
+    ],
+    "reply_low_hp": [
+      "Fall back and heal up!",
+      "Don't push it, patch yourself up!",
+      "I'll cover you, heal!"
+    ],
+    "reply_rare_ore": [
+      "Nice find! Share the luck!",
+      "Ooh, save some for me!",
+      "Jackpot!"
+    ],
+    "reply_boss_kill": [
+      "Clean finish!",
+      "That was insane!",
+      "We actually pulled it off!"
+    ],
+    "reply_totem": [
+      "Too close!",
+      "That totem just saved your skin!",
+      "Be careful, you won't always have a spare!"
+    ],
+    "vial_revive": [
+      "Welcome back to the living!",
+      "On your feet, we're not done yet!",
+      "Don't die on me again!"
     ]
   },
   "ru": {
@@ -178,7 +218,7 @@
       "Фу, соленая.",
       "Аж горло дерет.",
       "Отдает рыбой.",
-      "Когда я уже скрафчу §lбурдюк§r или §lбутылку§r, чтобы попить нормальной воды...",
+      "Когда я уже сделаю §lбурдюк§r или §lбутылку§r, чтобы попить нормальной воды...",
       "После такого пить хочется еще сильнее."
     ],
     "hunger": [
@@ -345,6 +385,46 @@
       "Теперь мы друзья!",
       "Погнали, приятель.",
       "Это было не так уж сложно."
+    ],
+    "ally_death": [
+      "Нет! Держись!",
+      "Я отомщу за тебя!",
+      "Не смей оставлять меня здесь одного!"
+    ],
+    "idle_chat": [
+      "Тихо сегодня, да?",
+      "Хорошо, когда рядом есть напарник.",
+      "Держись поближе, мало ли кто тут бродит."
+    ],
+    "reply_hurt": [
+      "Осторожнее там!",
+      "Ты в порядке?",
+      "Нужна помощь?"
+    ],
+    "reply_low_hp": [
+      "Отступи и подлечись!",
+      "Не рискуй, залечи раны!",
+      "Я прикрою, лечись!"
+    ],
+    "reply_rare_ore": [
+      "Отличная находка! Делись удачей!",
+      "Ого, оставь мне парочку!",
+      "Джекпот!"
+    ],
+    "reply_boss_kill": [
+      "Чистая работа!",
+      "Это было мощно!",
+      "Мы всё-таки сделали это!"
+    ],
+    "reply_totem": [
+      "На волоске!",
+      "Этот тотем спас тебе шкуру!",
+      "Осторожнее, запасных вечно не хватит!"
+    ],
+    "vial_revive": [
+      "С возвращением в мир живых!",
+      "На ноги, мы ещё не закончили!",
+      "Больше так не умирай!"
     ]
   }
 }
