@@ -34,6 +34,7 @@
 * **Catalogue:** Native mod icon and metadata support.
 * **Cold Sweat:** Reacts dynamically to body core freezing, overheating, warming up, and cooling down.
 * **Thirst Was Reclaimed:** Reacts to low thirst, drinking from canteens or bottles, and crouching with empty hands to drink water directly from water sources.
+* **Inventory Totem:** Fully compatible with Totem of Undying triggers activated directly from the player's inventory.
 
 ---
 
