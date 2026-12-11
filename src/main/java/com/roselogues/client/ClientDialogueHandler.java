@@ -185,7 +185,18 @@ public class ClientDialogueHandler {
 
     @SubscribeEvent
     public static void onClientLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        lastThirst = -1;
+        wasCold = false;
+        wasHot = false;
+        currentDialogue = null;
         syncVoiceToServer();
+    }
+
+    @SubscribeEvent
+    public static void onClientRespawn(ClientPlayerNetworkEvent.Clone event) {
+        lastThirst = -1;
+        wasCold = false;
+        wasHot = false;
     }
 
     private static VoiceProfile resolveVoice(UUID speakerUuid, String syncedType, float syncedPitch) {
@@ -315,7 +326,7 @@ public class ClientDialogueHandler {
         wasRightClickDown = rDown;
 
         if (player.tickCount % 40 == 0 && !player.isCreative() && !player.isSpectator()) {
-            if (player.getHealth() > 0) {
+            if (player.isAlive() && player.getHealth() > 0) {
                 int curT = getPlayerThirst(player);
                 if (curT >= 0) {
                     if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
@@ -325,6 +336,8 @@ public class ClientDialogueHandler {
                     }
                     lastThirst = curT;
                 }
+            } else {
+                lastThirst = -1;
             }
 
             double temp = getBodyTemperature(player);
