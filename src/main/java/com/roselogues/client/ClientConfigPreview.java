@@ -124,9 +124,7 @@ public class ClientConfigPreview {
         int rgb = Color.HSBtoRGB(hue, sat, bri) & 0xFFFFFF;
         String hex = String.format(Locale.ROOT, "#%06X", rgb);
 
-        RoseloguesConfig.CLIENT.subtitleColor.set(hex);
-        RoseloguesConfig.CLIENT_SPEC.save();
-
+        boolean updatedInUi = false;
         if (configItemClass != null && valueHolderField != null && holderSetMethod != null && specValueField != null) {
             try {
                 for (GuiEventListener child : screen.children()) {
@@ -138,11 +136,23 @@ public class ClientConfigPreview {
                             Object specVal = specValueField.get(holder);
                             if (specVal == RoseloguesConfig.CLIENT.subtitleColor) {
                                 holderSetMethod.invoke(holder, hex);
+                                updatedInUi = true;
+                                if (item instanceof ContainerEventHandler itemHandler) {
+                                    for (GuiEventListener sub : itemHandler.children()) {
+                                        if (sub instanceof net.minecraft.client.gui.components.EditBox box) {
+                                            box.setValue(hex);
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             } catch (Exception ignored) {}
+        }
+
+        if (!updatedInUi) {
+            RoseloguesConfig.CLIENT.subtitleColor.set(hex);
         }
         return rgb;
     }
