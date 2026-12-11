@@ -12,6 +12,7 @@ import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -41,12 +42,15 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -57,6 +61,73 @@ import java.util.concurrent.TimeUnit;
 public class ClientDialogueHandler {
 
     private static final boolean TEXT_ANIMATOR_LOADED = ModList.get().isLoaded("textanimator");
+    private static boolean taChecked = false;
+    private static Method taCreateEffectMethod = null;
+    private static Method taStyleAddEffectMethod = null;
+    private static Method taStyleGetEffectsMethod = null;
+    private static final Map<String, Object> taEffectCache = new ConcurrentHashMap<>();
+
+    private static void ensureTextAnimator() {
+        if (taChecked || !TEXT_ANIMATOR_LOADED) return;
+        taChecked = true;
+        try {
+            Class<?> effectClass = Class.forName("snownee.textanimator.effect.Effect");
+            Class<?> factoryClass = Class.forName("snownee.textanimator.effect.EffectFactory");
+            for (Method m : factoryClass.getDeclaredMethods()) {
+                if (Modifier.isStatic(m.getModifiers())
+                        && m.getParameterCount() == 1
+                        && m.getParameterTypes()[0] == String.class
+                        && effectClass.isAssignableFrom(m.getReturnType())) {
+                    m.setAccessible(true);
+                    taCreateEffectMethod = m;
+                    break;
+                }
+            }
+
+            Class<?> taStyleClass = Class.forName("snownee.textanimator.duck.TAStyle");
+            for (Method m : taStyleClass.getMethods()) {
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0].isAssignableFrom(effectClass)) {
+                    taStyleAddEffectMethod = m;
+                } else if (m.getParameterCount() == 0 && List.class.isAssignableFrom(m.getReturnType())) {
+                    taStyleGetEffectsMethod = m;
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static Object getCachedTaEffect(String tag) {
+        if (tag == null || tag.isEmpty()) return null;
+        ensureTextAnimator();
+        if (taCreateEffectMethod == null) return null;
+        return taEffectCache.computeIfAbsent(tag, t -> {
+            try {
+                return taCreateEffectMethod.invoke(null, t);
+            } catch (Exception e) {
+                return null;
+            }
+        });
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Style applyTextAnimatorTag(Style baseStyle, String tag) {
+        Object effect = getCachedTaEffect(tag);
+        if (effect == null) return baseStyle;
+        Style copy = baseStyle.withItalic(baseStyle.isItalic());
+        try {
+            if (taStyleAddEffectMethod != null) {
+                taStyleAddEffectMethod.invoke(copy, effect);
+                return copy;
+            }
+            if (taStyleGetEffectsMethod != null) {
+                List list = (List) taStyleGetEffectsMethod.invoke(copy);
+                if (list != null) {
+                    list.add(effect);
+                    return copy;
+                }
+            }
+        } catch (Exception ignored) {}
+        return baseStyle;
+    }
 
     private record VoiceProfile(SoundEvent sound, float basePitch) {}
 
@@ -65,6 +136,7 @@ public class ClientDialogueHandler {
 
         final int priority;
         final String text;
+        final String inlineTag;
         final long startTimeMs;
         final long charDelayMs;
         final long stayDurationMs;
@@ -74,19 +146,34 @@ public class ClientDialogueHandler {
         List<FormattedCharSequence> cachedLines = List.of();
         int currentAlpha = 255;
 
-        ActiveDialogue(int priority, String text, int typingSpeedTicks, int stayDurationTicks) {
+        ActiveDialogue(int priority, String rawText, int typingSpeedTicks, int stayDurationTicks) {
             this.priority = priority;
-            this.text = text;
+            String parsedTag = "";
+            String cleaned = rawText;
+            if (TEXT_ANIMATOR_LOADED && rawText.startsWith("<")) {
+                int close = rawText.indexOf('>');
+                if (close > 1 && close <= 20 && !rawText.startsWith("</")) {
+                    parsedTag = rawText.substring(1, close).trim();
+                    cleaned = rawText.replaceAll("</?" + parsedTag + ">", "");
+                }
+            }
+            this.inlineTag = parsedTag;
+            this.text = cleaned;
             this.startTimeMs = System.currentTimeMillis();
             this.charDelayMs = Math.max(1, typingSpeedTicks) * 50L;
             this.stayDurationMs = Math.max(1, stayDurationTicks) * 50L;
         }
 
-        private static Component wrapAnimation(String slice) {
+        private Component buildAnimatedComponent(String slice) {
             if (TEXT_ANIMATOR_LOADED) {
-                RoseloguesConfig.TextAnimationType anim = RoseloguesConfig.CLIENT.textAnimation.get();
-                if (anim != null && !anim.tag.isEmpty()) {
-                    return Component.literal("<" + anim.tag + ">" + slice + "</" + anim.tag + ">");
+                String tag = inlineTag;
+                if (tag.isEmpty()) {
+                    RoseloguesConfig.TextAnimationType anim = RoseloguesConfig.CLIENT.textAnimation.get();
+                    if (anim != null) tag = anim.tag;
+                }
+                if (!tag.isEmpty()) {
+                    Style animated = applyTextAnimatorTag(Style.EMPTY, tag);
+                    return Component.literal(slice).withStyle(animated);
                 }
             }
             return Component.literal(slice);
@@ -103,13 +190,6 @@ public class ClientDialogueHandler {
                 if (text.charAt(idx) == '§' && idx + 1 < len) {
                     idx += 2;
                     continue;
-                }
-                if (TEXT_ANIMATOR_LOADED && text.charAt(idx) == '<') {
-                    int close = text.indexOf('>', idx);
-                    if (close > idx && close - idx <= 24) {
-                        idx = close + 1;
-                        continue;
-                    }
                 }
                 idx += Character.charCount(text.codePointAt(idx));
                 steps++;
@@ -134,13 +214,12 @@ public class ClientDialogueHandler {
             if (idx != lastRenderedChars) {
                 lastRenderedChars = idx;
                 lastRenderedSlice = text.substring(0, idx);
-                cachedComponent = wrapAnimation(lastRenderedSlice);
+                cachedComponent = buildAnimatedComponent(lastRenderedSlice);
                 cachedLines = null;
             }
             return true;
         }
     }
-
     private static final List<VoiceProfile> VOICE_PROFILES = List.of(
             new VoiceProfile(SoundEvents.NOTE_BLOCK_HARP.get(), 0.72f),
             new VoiceProfile(SoundEvents.NOTE_BLOCK_FLUTE.get(), 0.65f),
@@ -182,6 +261,7 @@ public class ClientDialogueHandler {
             Map.entry("call_help", 5), Map.entry("low_hp", 5),
             Map.entry("totem_used", 6), Map.entry("totem_last", 6)
     );
+
     private static final ScheduledExecutorService ENV_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "Roselogues-EnvScanner");
         t.setDaemon(true);
@@ -306,7 +386,6 @@ public class ClientDialogueHandler {
         ActiveDialogue d = worldDialogues.get(playerUuid);
         return d != null ? d.currentAlpha : 255;
     }
-
     public static void syncVoiceToServer() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.getConnection() != null) {
@@ -364,6 +443,7 @@ public class ClientDialogueHandler {
         wasHot = false;
         ownDialogue = null;
     }
+
     private static VoiceProfile resolveVoice(UUID speakerUuid, String syncedType, float syncedPitch) {
         String chosen = syncedType != null ? syncedType.toLowerCase(Locale.ROOT).trim() : "auto";
         float customPitch = syncedPitch;
@@ -425,7 +505,6 @@ public class ClientDialogueHandler {
         ModNetwork.sendToServer(new ClientSayPacket(category));
         cooldownUntil = System.currentTimeMillis() + 5000L;
     }
-
     private static void scheduleVoiceSounds(Minecraft mc, Player speaker, VoiceProfile voice, String text, int typingSpeed, int everyN, float vol) {
         if (vol <= 0.0f || speaker == null) return;
         SoundManager soundManager = mc.getSoundManager();
@@ -440,13 +519,6 @@ public class ClientDialogueHandler {
             if (text.charAt(idx) == '§' && idx + 1 < len) {
                 idx += 2;
                 continue;
-            }
-            if (TEXT_ANIMATOR_LOADED && text.charAt(idx) == '<') {
-                int close = text.indexOf('>', idx);
-                if (close > idx && close - idx <= 24) {
-                    idx = close + 1;
-                    continue;
-                }
             }
             int cp = text.codePointAt(idx);
             idx += Character.charCount(cp);
@@ -471,7 +543,8 @@ public class ClientDialogueHandler {
 
         boolean isSelf = mc.player.getUUID().equals(speakerUuid);
         Player speaker = isSelf ? mc.player : (mc.level != null ? mc.level.getPlayerByUUID(speakerUuid) : null);
-        if (speaker == null || !speaker.isAlive() || speaker.isDeadOrDying() || speaker.isUnderWater()) return;
+        boolean isTotem = "totem_used".equals(category) || "totem_last".equals(category);
+        if (speaker == null || speaker.isUnderWater() || (!isTotem && (!speaker.isAlive() || speaker.isDeadOrDying()))) return;
 
         int p = PRIORITIES.getOrDefault(category, 1);
         ActiveDialogue existing = isSelf ? ownDialogue : worldDialogues.get(speakerUuid);
@@ -511,6 +584,7 @@ public class ClientDialogueHandler {
         }
         scheduleVoiceSounds(mc, speaker, profile, phrase, typingSpeed, everyN, vol);
     }
+
     @SubscribeEvent
     public static void onRightClickEmpty(PlayerInteractEvent.RightClickEmpty event) {
         checkHandDrink(event.getEntity());
