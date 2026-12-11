@@ -25,7 +25,7 @@ public class WorldDialogueRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || player == mc.player) return;
 
-        List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(player.getUUID());
+        List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(player.getUUID(), mc);
         if (lines == null || lines.isEmpty()) return;
 
         if (player.distanceToSqr(mc.player) > 256.0) return;
