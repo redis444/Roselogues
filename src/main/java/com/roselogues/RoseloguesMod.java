@@ -1,14 +1,15 @@
 package com.roselogues;
 
 import com.roselogues.config.PhraseManager;
+import com.roselogues.config.RoseloguesConfig;
 import com.roselogues.network.ModNetwork;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.AddReloadListenerEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 @Mod(RoseloguesMod.MOD_ID)
 public class RoseloguesMod {
@@ -16,17 +17,29 @@ public class RoseloguesMod {
 
     public RoseloguesMod() {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
-        modEventBus.addListener(this::commonSetup);
 
-        PhraseManager.load();
-        MinecraftForge.EVENT_BUS.addListener(this::onAddReloadListeners);
+        PhraseManager.loadDefaults();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, RoseloguesConfig.COMMON_SPEC, "roselogues-common.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, RoseloguesConfig.CLIENT_SPEC, "roselogues-client.toml");
+
+        modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(this::onConfigLoad);
+        modEventBus.addListener(this::onConfigReload);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(ModNetwork::register);
     }
 
-    private void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener((ResourceManagerReloadListener) manager -> PhraseManager.load());
+    private void onConfigLoad(final ModConfigEvent.Loading event) {
+        if (event.getConfig().getSpec() == RoseloguesConfig.CLIENT_SPEC) {
+            PhraseManager.syncFromConfig();
+        }
+    }
+
+    private void onConfigReload(final ModConfigEvent.Reloading event) {
+        if (event.getConfig().getSpec() == RoseloguesConfig.CLIENT_SPEC) {
+            PhraseManager.syncFromConfig();
+        }
     }
 }
