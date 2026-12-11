@@ -39,7 +39,7 @@
 * **Thirst Was Reclaimed** *(by mlus)*: Reacts to low thirst, drinking from canteens or bottles, and crouching with empty hands to drink water directly from water sources.
 * **Inventory Totem** *(by Serilum)*: Fully compatible with Totem of Undying triggers activated directly from the player's inventory.
 * **Hand Over Your Items** *(by Serilum)*: Reacts when handing items directly to an ally (`handover_give` & `reply_handover`).
-* **Vial of Revival** *(by Serilum)*: Reacts when reviving a fallen ally (`vial_revive`) or throwing a revival vial at nobody (`vial_miss`).
+* **Vial of Revival** *(by Nekomaster1000)*: Reacts when reviving a fallen ally (`vial_revive`) or throwing a revival vial at nobody (`vial_miss`).
 
 ---
 
