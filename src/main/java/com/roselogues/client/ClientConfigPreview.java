@@ -9,9 +9,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -21,47 +19,26 @@ import net.minecraftforge.fml.common.Mod;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collection;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
 public class ClientConfigPreview {
 
-    private record VoiceData(SoundEvent sound, float basePitch) {}
+    private static final boolean CONFIGURED_LOADED = ModList.get().isLoaded("configured");
+    private static final UUID FALLBACK_UUID = UUID.randomUUID();
 
-    private static final List<VoiceData> VOICES = List.of(
-            new VoiceData(SoundEvents.NOTE_BLOCK_HARP.get(), 0.72f),
-            new VoiceData(SoundEvents.NOTE_BLOCK_FLUTE.get(), 0.65f),
-            new VoiceData(SoundEvents.NOTE_BLOCK_GUITAR.get(), 0.78f),
-            new VoiceData(SoundEvents.NOTE_BLOCK_XYLOPHONE.get(), 0.62f),
-            new VoiceData(SoundEvents.NOTE_BLOCK_BANJO.get(), 0.70f),
-            new VoiceData(SoundEvents.NOTE_BLOCK_BASS.get(), 0.82f)
-    );
-
-    private static final Map<String, VoiceData> NAMED_VOICES = Map.of(
-            "harp", VOICES.get(0),
-            "flute", VOICES.get(1),
-            "guitar", VOICES.get(2),
-            "xylophone", VOICES.get(3),
-            "banjo", VOICES.get(4),
-            "bass", VOICES.get(5)
-    );
-
-    private static boolean reflectionReady = false;
+    private static boolean reflectionChecked = false;
     private static Class<?> configScreenClass = null;
     private static Field activeFolderField = null;
     private static Method getEntriesMethod = null;
     private static Method getValueMethod = null;
     private static Method getNameMethod = null;
 
-    private static void initReflection() {
-        if (reflectionReady) return;
-        reflectionReady = true;
-        if (!ModList.get().isLoaded("configured")) return;
-
+    private static void ensureReflection() {
+        if (reflectionChecked) return;
+        reflectionChecked = true;
         try {
             configScreenClass = Class.forName("com.mrcrayfish.configured.client.screen.ConfigScreen");
             for (Field f : configScreenClass.getDeclaredFields()) {
@@ -82,16 +59,15 @@ public class ClientConfigPreview {
             configScreenClass = null;
         }
     }
+
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!ModList.get().isLoaded("configured")) return;
-        initReflection();
+        if (!CONFIGURED_LOADED) return;
+        ensureReflection();
 
         Screen screen = event.getScreen();
         if (configScreenClass == null || !configScreenClass.isInstance(screen)) return;
-
-        String title = screen.getTitle().getString().toLowerCase(Locale.ROOT);
-        if (!title.contains("roselogues")) return;
+        if (!screen.getTitle().getString().toLowerCase(Locale.ROOT).contains("roselogues")) return;
 
         Minecraft mc = Minecraft.getInstance();
         String langCode = mc.getLanguageManager().getSelected();
@@ -99,61 +75,57 @@ public class ClientConfigPreview {
         Component label = Component.literal(isRu ? "Прослушать голос" : "Voice Preview");
 
         int btnWidth = isRu ? 116 : 96;
-        Button previewBtn = Button.builder(label, btn -> triggerPreview(screen))
+        event.addListener(Button.builder(label, btn -> triggerPreview(screen))
                 .bounds(screen.width - btnWidth - 8, 6, btnWidth, 20)
-                .build();
-        event.addListener(previewBtn);
+                .build());
     }
 
     private static void triggerPreview(Screen screen) {
         String voiceType = RoseloguesConfig.CLIENT.voiceType.get();
         float voicePitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
         float voiceVol = RoseloguesConfig.CLIENT.voiceVolume.get().floatValue();
+        int typingSpeed = RoseloguesConfig.CLIENT.typingSpeedTicks.get();
+        int everyN = RoseloguesConfig.CLIENT.soundEveryNChars.get();
 
-        try {
-            if (activeFolderField != null && getEntriesMethod != null && getValueMethod != null && getNameMethod != null) {
+        if (activeFolderField != null && getEntriesMethod != null && getValueMethod != null && getNameMethod != null) {
+            try {
                 Object folder = activeFolderField.get(screen);
                 if (folder != null && getEntriesMethod.invoke(folder) instanceof Collection<?> entries) {
                     for (Object entry : entries) {
                         if (entry == null) continue;
                         Object nameObj = getNameMethod.invoke(entry);
                         if (!(nameObj instanceof String name)) continue;
-                        if ("voiceType".equals(name)) {
-                            Object val = getValueMethod.invoke(entry);
-                            if (val != null) voiceType = val.toString();
-                        } else if ("voicePitch".equals(name)) {
-                            Object val = getValueMethod.invoke(entry);
-                            if (val instanceof Number num) voicePitch = num.floatValue();
-                        } else if ("voiceVolume".equals(name)) {
-                            Object val = getValueMethod.invoke(entry);
-                            if (val instanceof Number num) voiceVol = num.floatValue();
+                        Object val = getValueMethod.invoke(entry);
+                        if (val == null) continue;
+
+                        switch (name) {
+                            case "voiceType" -> voiceType = val.toString();
+                            case "voicePitch" -> { if (val instanceof Number n) voicePitch = n.floatValue(); }
+                            case "voiceVolume" -> { if (val instanceof Number n) voiceVol = n.floatValue(); }
+                            case "typingSpeedTicks" -> { if (val instanceof Number n) typingSpeed = n.intValue(); }
+                            case "soundEveryNChars" -> { if (val instanceof Number n) everyN = n.intValue(); }
                         }
                     }
                 }
-            }
-        } catch (Exception ignored) {}
-
-        Minecraft mc = Minecraft.getInstance();
-        String chosen = voiceType != null ? voiceType.toLowerCase(Locale.ROOT).trim() : "auto";
-        VoiceData data = NAMED_VOICES.get(chosen);
-        if (data == null) {
-            UUID uuid = mc.player != null ? mc.player.getUUID() : UUID.randomUUID();
-            data = VOICES.get(Math.floorMod(uuid.hashCode(), VOICES.size()));
+            } catch (Exception ignored) {}
         }
 
+        Minecraft mc = Minecraft.getInstance();
+        UUID uuid = mc.player != null ? mc.player.getUUID() : FALLBACK_UUID;
+        SoundEvent sound = ClientDialogueHandler.getPreviewSound(uuid, voiceType);
+
         float cleanPitch = (Float.isNaN(voicePitch) || Float.isInfinite(voicePitch)) ? 0.0f : voicePitch;
-        float basePitch = cleanPitch > 0.0f ? Math.max(0.5f, Math.min(1.5f, cleanPitch)) : data.basePitch();
+        float basePitch = cleanPitch > 0.0f
+                ? Math.max(0.5f, Math.min(1.5f, cleanPitch))
+                : ClientDialogueHandler.getPreviewDefaultPitch(uuid, voiceType);
         float volume = Math.max(0.15f, Math.min(1.0f, voiceVol));
+        int stepTicks = Math.max(1, typingSpeed * everyN);
 
         SoundManager soundManager = mc.getSoundManager();
-        RandomSource random = RandomSource.create();
+        soundManager.stop(sound.getLocation(), SoundSource.MASTER);
         for (int i = 0; i < 5; i++) {
             float pitch = basePitch + ThreadLocalRandom.current().nextFloat() * 0.12f;
-            SimpleSoundInstance instance = (mc.level != null && mc.player != null)
-                    ? new SimpleSoundInstance(data.sound(), SoundSource.PLAYERS, volume, pitch, random, false, 0,
-                            SimpleSoundInstance.Attenuation.LINEAR, mc.player.getX(), mc.player.getY(), mc.player.getZ(), false)
-                    : SimpleSoundInstance.forUI(data.sound(), pitch, volume);
-            soundManager.playDelayed(instance, i * 2);
+            soundManager.playDelayed(SimpleSoundInstance.forUI(sound, pitch, volume), i * stepTicks);
         }
     }
 }
