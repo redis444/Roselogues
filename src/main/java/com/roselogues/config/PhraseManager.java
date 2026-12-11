@@ -27,7 +27,6 @@ public class PhraseManager {
 
     private static Map<String, Map<String, List<String>>> defaultPhrases = new HashMap<>();
     private static final Map<String, Map<String, List<String>>> activePhrases = new ConcurrentHashMap<>();
-    private static final Map<String, Map<String, Integer>> lastIndexByCategory = new ConcurrentHashMap<>();
 
     public static void loadDefaults() {
         try {
@@ -88,7 +87,6 @@ public class PhraseManager {
 
         activePhrases.put("en", enMap);
         activePhrases.put("ru", ruMap);
-        lastIndexByCategory.clear();
     }
 
     public static String pickPhrase(String lang, String category) {
@@ -107,16 +105,7 @@ public class PhraseManager {
         List<String> list = langMap.get(category);
         if (list == null || list.isEmpty()) return null;
 
-        int size = list.size();
-        if (size == 1) return list.get(0);
-
-        Map<String, Integer> langLastMap = lastIndexByCategory.computeIfAbsent(resolvedLang, k -> new ConcurrentHashMap<>());
-        int next = Math.floorMod(seedIndex, size);
-        Integer last = langLastMap.get(category);
-        if (last != null && next == last) {
-            next = (next + 1) % size;
-        }
-        langLastMap.put(category, next);
-        return list.get(next);
+        int index = Math.floorMod(seedIndex, list.size());
+        return list.get(index);
     }
 }
