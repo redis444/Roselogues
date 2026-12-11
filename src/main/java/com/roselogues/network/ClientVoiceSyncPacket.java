@@ -29,7 +29,7 @@ public class ClientVoiceSyncPacket {
         ctx.get().enqueueWork(() -> {
             ServerPlayer sender = ctx.get().getSender();
             if (sender != null) {
-                ServerDialogueHandler.updatePlayerVoice(sender.getUUID(), msg.voiceType, msg.voicePitch);
+                ServerDialogueHandler.updatePlayerVoice(sender, msg.voiceType, msg.voicePitch);
             }
         });
         ctx.get().setPacketHandled(true);
