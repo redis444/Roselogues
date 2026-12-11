@@ -145,6 +145,10 @@ public class RoseloguesConfig {
         public final ForgeConfigSpec.IntValue typingSpeedTicks;
         public final ForgeConfigSpec.IntValue soundEveryNChars;
         public final ForgeConfigSpec.IntValue stayDurationTicks;
+        public final ForgeConfigSpec.BooleanValue enableWorldSubtitles;
+        public final ForgeConfigSpec.DoubleValue worldSubtitleHeight;
+        public final ForgeConfigSpec.DoubleValue worldSubtitleScale;
+        public final ForgeConfigSpec.IntValue worldSubtitleDistance;
 
         public final Map<String, ForgeConfigSpec.ConfigValue<List<? extends String>>> phrasesEn = new HashMap<>();
         public final Map<String, ForgeConfigSpec.ConfigValue<List<? extends String>>> phrasesRu = new HashMap<>();
@@ -178,6 +182,18 @@ public class RoseloguesConfig {
             stayDurationTicks = builder
                     .comment("Extra ticks the full message stays on screen after finishing typing.")
                     .defineInRange("stayDurationTicks", 35, 5, 200);
+            enableWorldSubtitles = builder
+                    .comment("Show 2D dialogue subtitles over other players in multiplayer.")
+                    .define("enableWorldSubtitles", true);
+            worldSubtitleHeight = builder
+                    .comment("Vertical anchor height on player model (0.5 = waist, 0.72 = chest, 1.15 = above head).")
+                    .defineInRange("worldSubtitleHeight", 0.72, 0.0, 1.5);
+            worldSubtitleScale = builder
+                    .comment("Font scale for other players' dialogue subtitles.")
+                    .defineInRange("worldSubtitleScale", 1.0, 0.5, 2.0);
+            worldSubtitleDistance = builder
+                    .comment("Maximum distance in blocks to render other players' subtitles.")
+                    .defineInRange("worldSubtitleDistance", 16, 4, 64);
             builder.pop();
 
             builder.push("phrases_en");
