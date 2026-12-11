@@ -6,7 +6,6 @@ import com.roselogues.config.RoseloguesConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
@@ -18,11 +17,9 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,12 +36,12 @@ public class WorldDialogueRenderer {
     private static final Vector4f tempVec = new Vector4f();
     private static final Matrix4f combinedMatrix = new Matrix4f();
 
-    private static Field toolHighlightTimerField = null;
-    private static boolean toolTimerChecked = false;
+    private static long lastItemNameRenderMs = 0L;
 
     public static void clearCache() {
         projectedPositions.clear();
         losCache.clear();
+        lastItemNameRenderMs = 0L;
     }
 
     private static boolean checkLineOfSightCached(Player viewer, Player target, long nowMs) {
@@ -58,28 +55,7 @@ public class WorldDialogueRenderer {
         return visible;
     }
 
-    private static boolean isItemNameVisible(Minecraft mc) {
-        if (!toolTimerChecked) {
-            toolTimerChecked = true;
-            try {
-                toolHighlightTimerField = ObfuscationReflectionHelper.findField(Gui.class, "f_92990_");
-            } catch (Exception ignored) {
-                try {
-                    Field f = Gui.class.getDeclaredField("toolHighlightTimer");
-                    f.setAccessible(true);
-                    toolHighlightTimerField = f;
-                } catch (Exception ignored2) {}
-            }
-        }
-        if (toolHighlightTimerField != null && mc.gui != null) {
-            try {
-                return toolHighlightTimerField.getInt(mc.gui) > 0;
-            } catch (Exception ignored) {}
-        }
-        return false;
-    }
-
-    private static int getDynamicBottomOffset(Minecraft mc) {
+    private static int getDynamicBottomOffset(Minecraft mc, long nowMs) {
         int barHeight = 39;
         if (mc.gui instanceof ForgeGui forgeGui) {
             barHeight = Math.max(forgeGui.leftHeight, forgeGui.rightHeight);
@@ -87,8 +63,15 @@ public class WorldDialogueRenderer {
         if (mc.gameMode != null && !mc.gameMode.canHurtPlayer()) {
             barHeight = 25;
         }
-        int itemNameShift = isItemNameVisible(mc) ? 14 : 0;
+        int itemNameShift = (nowMs - lastItemNameRenderMs <= 150L) ? 18 : 0;
         return barHeight + 36 + itemNameShift + RoseloguesConfig.CLIENT.ownSubtitleOffsetY.get();
+    }
+
+    @SubscribeEvent
+    public static void onRenderItemNamePre(RenderGuiOverlayEvent.Pre event) {
+        if (event.getOverlay() == VanillaGuiOverlay.ITEM_NAME.type() && !event.isCanceled()) {
+            lastItemNameRenderMs = System.currentTimeMillis();
+        }
     }
 
     @SubscribeEvent
@@ -155,13 +138,14 @@ public class WorldDialogueRenderer {
 
         GuiGraphics guiGraphics = event.getGuiGraphics();
         Font font = mc.font;
+        long nowMs = System.currentTimeMillis();
 
         if (ownText != null) {
             int alpha = ClientDialogueHandler.getOwnAlpha();
             if (alpha > 4) {
                 int color = ((alpha & 0xFF) << 24) | 0xFFFFFF;
                 int centerX = mc.getWindow().getGuiScaledWidth() / 2;
-                int bottomY = mc.getWindow().getGuiScaledHeight() - getDynamicBottomOffset(mc);
+                int bottomY = mc.getWindow().getGuiScaledHeight() - getDynamicBottomOffset(mc, nowMs);
                 guiGraphics.drawCenteredString(font, ownText, centerX, bottomY, color);
             }
         }
