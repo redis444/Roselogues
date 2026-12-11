@@ -52,7 +52,7 @@
     "low_hp": [
       "Ugh, I'm not dying here...",
       "I'll survive.",
-      "..."
+      "This is the end..."
     ],
     "attack": [
       "Back off!",
@@ -226,7 +226,7 @@
     "low_hp": [
       "Угх, я здесь не сдохну...",
       "Я выживу.",
-      "..."
+      "Это конец..."
     ],
     "attack": [
       "Назад!",
