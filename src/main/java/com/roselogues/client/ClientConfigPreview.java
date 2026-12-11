@@ -4,6 +4,7 @@ import com.roselogues.RoseloguesMod;
 import com.roselogues.config.RoseloguesConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -45,6 +46,9 @@ public class ClientConfigPreview {
     private static Method holderGetMethod = null;
     private static Method holderSetMethod = null;
     private static Field specValueField = null;
+
+    private static Button activeColorButton = null;
+    private static boolean activeIsRu = false;
 
     private static void ensureReflection() {
         if (reflectionChecked) return;
@@ -89,8 +93,20 @@ public class ClientConfigPreview {
                 .append(Component.literal("\u25a0").withStyle(Style.EMPTY.withColor(rgb)));
     }
 
+    private static int parseHexOrDefault(String raw, int fallback) {
+        if (!RoseloguesConfig.Client.isValidHex(raw)) return fallback;
+        String clean = raw.trim();
+        if (clean.startsWith("#")) clean = clean.substring(1);
+        try {
+            return Integer.parseInt(clean, 16) & 0xFFFFFF;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
+        activeColorButton = null;
         if (!CONFIGURED_LOADED) return;
         ensureReflection();
 
@@ -101,6 +117,7 @@ public class ClientConfigPreview {
         Minecraft mc = Minecraft.getInstance();
         String langCode = mc.getLanguageManager().getSelected();
         boolean isRu = langCode != null && langCode.equalsIgnoreCase("ru_ru");
+        activeIsRu = isRu;
 
         int voiceBtnWidth = isRu ? 116 : 96;
         int voiceBtnX = screen.width - voiceBtnWidth - 8;
@@ -110,13 +127,64 @@ public class ClientConfigPreview {
 
         int colorBtnWidth = isRu ? 64 : 68;
         int colorBtnX = voiceBtnX - colorBtnWidth - 4;
-        event.addListener(Button.builder(buildColorButtonLabel(isRu, RoseloguesConfig.CLIENT.getSubtitleRgb()), btn -> {
+        Button colorBtn = Button.builder(buildColorButtonLabel(isRu, RoseloguesConfig.CLIENT.getSubtitleRgb()), btn -> {
                     int rgb = randomizeColor(screen);
                     btn.setMessage(buildColorButtonLabel(isRu, rgb));
                 })
                 .bounds(colorBtnX, 6, colorBtnWidth, 20)
-                .build());
+                .build();
+        activeColorButton = colorBtn;
+        event.addListener(colorBtn);
+        syncColorButtonFromScreen(screen);
     }
+    @SubscribeEvent
+    public static void onMouseReleased(ScreenEvent.MouseButtonReleased.Post event) {
+        if (activeColorButton != null) {
+            syncColorButtonFromScreen(event.getScreen());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onKeyReleased(ScreenEvent.KeyReleased.Post event) {
+        if (activeColorButton != null) {
+            syncColorButtonFromScreen(event.getScreen());
+        }
+    }
+
+    private static void syncColorButtonFromScreen(Screen screen) {
+        if (activeColorButton == null || configItemClass == null || valueHolderField == null || specValueField == null) return;
+        try {
+            for (GuiEventListener child : screen.children()) {
+                if (child instanceof ContainerEventHandler listHandler) {
+                    for (GuiEventListener item : listHandler.children()) {
+                        if (!configItemClass.isInstance(item)) continue;
+                        Object holder = valueHolderField.get(item);
+                        if (holder == null || !specValueField.getDeclaringClass().isInstance(holder)) continue;
+                        Object specVal = specValueField.get(holder);
+                        if (specVal == RoseloguesConfig.CLIENT.subtitleColor) {
+                            String currentHex = null;
+                            if (item instanceof ContainerEventHandler itemHandler) {
+                                for (GuiEventListener sub : itemHandler.children()) {
+                                    if (sub instanceof EditBox box) {
+                                        currentHex = box.getValue();
+                                        break;
+                                    }
+                                }
+                            }
+                            if ((currentHex == null || currentHex.isEmpty()) && holderGetMethod != null) {
+                                Object val = holderGetMethod.invoke(holder);
+                                if (val != null) currentHex = val.toString();
+                            }
+                            int rgb = parseHexOrDefault(currentHex, RoseloguesConfig.CLIENT.getSubtitleRgb());
+                            activeColorButton.setMessage(buildColorButtonLabel(activeIsRu, rgb));
+                            return;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
     private static int randomizeColor(Screen screen) {
         float hue = ThreadLocalRandom.current().nextFloat();
         float sat = 0.45f + ThreadLocalRandom.current().nextFloat() * 0.50f;
@@ -124,7 +192,6 @@ public class ClientConfigPreview {
         int rgb = Color.HSBtoRGB(hue, sat, bri) & 0xFFFFFF;
         String hex = String.format(Locale.ROOT, "#%06X", rgb);
 
-        boolean updatedInUi = false;
         if (configItemClass != null && valueHolderField != null && holderSetMethod != null && specValueField != null) {
             try {
                 for (GuiEventListener child : screen.children()) {
@@ -136,10 +203,9 @@ public class ClientConfigPreview {
                             Object specVal = specValueField.get(holder);
                             if (specVal == RoseloguesConfig.CLIENT.subtitleColor) {
                                 holderSetMethod.invoke(holder, hex);
-                                updatedInUi = true;
                                 if (item instanceof ContainerEventHandler itemHandler) {
                                     for (GuiEventListener sub : itemHandler.children()) {
-                                        if (sub instanceof net.minecraft.client.gui.components.EditBox box) {
+                                        if (sub instanceof EditBox box) {
                                             box.setValue(hex);
                                         }
                                     }
@@ -149,10 +215,6 @@ public class ClientConfigPreview {
                     }
                 }
             } catch (Exception ignored) {}
-        }
-
-        if (!updatedInUi) {
-            RoseloguesConfig.CLIENT.subtitleColor.set(hex);
         }
         return rgb;
     }
