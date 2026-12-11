@@ -33,6 +33,7 @@ public class ClientConfigPreview {
 
     private static final boolean CONFIGURED_LOADED = ModList.get().isLoaded("configured");
     private static final UUID FALLBACK_UUID = UUID.randomUUID();
+    private static final String RU_PREVIEW_LABEL = "\u041f\u0440\u043e\u0441\u043b\u0443\u0448\u0430\u0442\u044c \u0433\u043e\u043b\u043e\u0441";
 
     private static boolean reflectionChecked = false;
     private static Class<?> configScreenClass = null;
@@ -84,7 +85,7 @@ public class ClientConfigPreview {
         Minecraft mc = Minecraft.getInstance();
         String langCode = mc.getLanguageManager().getSelected();
         boolean isRu = langCode != null && langCode.equalsIgnoreCase("ru_ru");
-        Component label = Component.literal(isRu ? "Прослушать голос" : "Voice Preview");
+        Component label = Component.literal(isRu ? RU_PREVIEW_LABEL : "Voice Preview");
 
         int btnWidth = isRu ? 116 : 96;
         event.addListener(Button.builder(label, btn -> triggerPreview(screen))
