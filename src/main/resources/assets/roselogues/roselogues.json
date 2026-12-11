@@ -211,6 +211,11 @@
       "Welcome back to the living!",
       "On your feet, we're not done yet!",
       "Don't die on me again!"
+    ],
+    "vial_miss": [
+      "Well, that was a total waste...",
+      "Nobody there. Good job, me.",
+      "Oops, wasted a perfectly good vial."
     ]
   },
   "ru": {
@@ -425,6 +430,11 @@
       "С возвращением в мир живых!",
       "На ноги, мы ещё не закончили!",
       "Больше так не умирай!"
+    ],
+    "vial_miss": [
+      "Зря только склянку перевёл...",
+      "Никого. Отличный бросок, ничего не скажешь.",
+      "Мда, в пустоту выкинул..."
     ]
   }
 }
