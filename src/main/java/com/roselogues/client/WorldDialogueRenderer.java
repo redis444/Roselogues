@@ -83,35 +83,47 @@ public class WorldDialogueRenderer {
 
     @SubscribeEvent
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
-        if (projectedPositions.isEmpty() || event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
+        if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
+
+        String ownText = ClientDialogueHandler.getOwnVisibleText();
+        if (ownText == null && projectedPositions.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
         GuiGraphics guiGraphics = event.getGuiGraphics();
-        PoseStack poseStack = guiGraphics.pose();
         Font font = mc.font;
-        float scale = RoseloguesConfig.CLIENT.worldSubtitleScale.get().floatValue();
 
-        for (Map.Entry<UUID, ScreenPos> entry : projectedPositions.entrySet()) {
-            List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(entry.getKey(), mc);
-            if (lines == null || lines.isEmpty()) continue;
+        if (ownText != null) {
+            int centerX = mc.getWindow().getGuiScaledWidth() / 2;
+            int bottomY = mc.getWindow().getGuiScaledHeight() - 68;
+            guiGraphics.drawCenteredString(font, ownText, centerX, bottomY, 0xFFFFFF);
+        }
 
-            ScreenPos pos = entry.getValue();
-            int lineCount = Math.min(lines.size(), 3);
-            int startY = -((lineCount - 1) * 5);
+        if (!projectedPositions.isEmpty()) {
+            PoseStack poseStack = guiGraphics.pose();
+            float scale = RoseloguesConfig.CLIENT.worldSubtitleScale.get().floatValue();
 
-            poseStack.pushPose();
-            poseStack.translate(pos.x, pos.y, 0.0f);
-            if (scale != 1.0f) {
-                poseStack.scale(scale, scale, 1.0f);
+            for (Map.Entry<UUID, ScreenPos> entry : projectedPositions.entrySet()) {
+                List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(entry.getKey(), mc);
+                if (lines == null || lines.isEmpty()) continue;
+
+                ScreenPos pos = entry.getValue();
+                int lineCount = Math.min(lines.size(), 3);
+                int startY = -((lineCount - 1) * 5);
+
+                poseStack.pushPose();
+                poseStack.translate(pos.x, pos.y, 0.0f);
+                if (scale != 1.0f) {
+                    poseStack.scale(scale, scale, 1.0f);
+                }
+
+                for (int i = 0; i < lineCount; i++) {
+                    guiGraphics.drawCenteredString(font, lines.get(i), 0, startY + i * 10, 0xFFFFFF);
+                }
+
+                poseStack.popPose();
             }
-
-            for (int i = 0; i < lineCount; i++) {
-                guiGraphics.drawCenteredString(font, lines.get(i), 0, startY + i * 10, 0xFFFFFF);
-            }
-
-            poseStack.popPose();
         }
     }
 }
