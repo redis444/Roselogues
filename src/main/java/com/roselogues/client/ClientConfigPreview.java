@@ -4,6 +4,7 @@ import com.roselogues.RoseloguesMod;
 import com.roselogues.config.RoseloguesConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -13,13 +14,13 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Collection;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -32,38 +33,42 @@ public class ClientConfigPreview {
 
     private static boolean reflectionChecked = false;
     private static Class<?> configScreenClass = null;
-    private static Method childrenMethod = null;
-    private static Field holderField = null;
+    private static Class<?> configItemClass = null;
+    private static Field valueHolderField = null;
     private static Method holderGetMethod = null;
-    private static Field forgeValueField = null;
+    private static Field specValueField = null;
 
     private static void ensureReflection() {
         if (reflectionChecked) return;
         reflectionChecked = true;
         try {
             configScreenClass = Class.forName("com.mrcrayfish.configured.client.screen.ConfigScreen");
-            Class<?> listClass = Class.forName("com.mrcrayfish.configured.client.screen.ListMenuScreen$EntryList");
-            childrenMethod = listClass.getMethod("children");
-
-            Class<?> configItemClass = Class.forName("com.mrcrayfish.configured.client.screen.ConfigScreen$ConfigItem");
-            holderField = configItemClass.getDeclaredField("holder");
-            holderField.setAccessible(true);
-
-            Class<?> holderClass = holderField.getType();
-            holderGetMethod = holderClass.getMethod("get");
-
-            Class<?> forgeHolderClass = Class.forName("com.mrcrayfish.configured.impl.forge.ForgeValue");
-            for (Field f : forgeHolderClass.getDeclaredFields()) {
-                if (f.getType().getName().contains("ConfigValue")) {
+        } catch (Exception ignored) {
+            return;
+        }
+        try {
+            configItemClass = Class.forName("com.mrcrayfish.configured.client.screen.ConfigScreen$ConfigItem");
+            Class<?> iConfigValueClass = Class.forName("com.mrcrayfish.configured.api.IConfigValue");
+            for (Field f : configItemClass.getDeclaredFields()) {
+                if (iConfigValueClass.isAssignableFrom(f.getType())) {
                     f.setAccessible(true);
-                    forgeValueField = f;
+                    valueHolderField = f;
                     break;
                 }
             }
-        } catch (Exception ignored) {
-            configScreenClass = null;
-        }
+            holderGetMethod = iConfigValueClass.getMethod("get");
+
+            Class<?> forgeValueClass = Class.forName("com.mrcrayfish.configured.impl.forge.ForgeValue");
+            for (Field f : forgeValueClass.getDeclaredFields()) {
+                if (ForgeConfigSpec.ConfigValue.class.isAssignableFrom(f.getType())) {
+                    f.setAccessible(true);
+                    specValueField = f;
+                    break;
+                }
+            }
+        } catch (Exception ignored) {}
     }
+
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
         if (!CONFIGURED_LOADED) return;
@@ -91,17 +96,16 @@ public class ClientConfigPreview {
         int typingSpeed = RoseloguesConfig.CLIENT.typingSpeedTicks.get();
         int everyN = RoseloguesConfig.CLIENT.soundEveryNChars.get();
 
-        if (childrenMethod != null && holderField != null && holderGetMethod != null && forgeValueField != null) {
+        if (configItemClass != null && valueHolderField != null && holderGetMethod != null && specValueField != null) {
             try {
                 for (GuiEventListener child : screen.children()) {
-                    if (child.getClass().getName().endsWith("EntryList")
-                            && childrenMethod.invoke(child) instanceof Collection<?> items) {
-                        for (Object item : items) {
-                            if (item == null || !holderField.getDeclaringClass().isInstance(item)) continue;
-                            Object holder = holderField.get(item);
-                            if (holder == null || !forgeValueField.getDeclaringClass().isInstance(holder)) continue;
+                    if (child instanceof ContainerEventHandler listHandler) {
+                        for (GuiEventListener item : listHandler.children()) {
+                            if (!configItemClass.isInstance(item)) continue;
+                            Object holder = valueHolderField.get(item);
+                            if (holder == null || !specValueField.getDeclaringClass().isInstance(holder)) continue;
 
-                            Object specVal = forgeValueField.get(holder);
+                            Object specVal = specValueField.get(holder);
                             Object liveVal = holderGetMethod.invoke(holder);
                             if (liveVal == null) continue;
 
@@ -117,7 +121,6 @@ public class ClientConfigPreview {
                                 everyN = n.intValue();
                             }
                         }
-                        break;
                     }
                 }
             } catch (Exception ignored) {}
