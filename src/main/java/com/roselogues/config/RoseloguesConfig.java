@@ -145,6 +145,7 @@ public class RoseloguesConfig {
         public final ForgeConfigSpec.IntValue typingSpeedTicks;
         public final ForgeConfigSpec.IntValue soundEveryNChars;
         public final ForgeConfigSpec.IntValue stayDurationTicks;
+        public final ForgeConfigSpec.IntValue ownSubtitleOffsetY;
         public final ForgeConfigSpec.BooleanValue enableWorldSubtitles;
         public final ForgeConfigSpec.DoubleValue worldSubtitleHeight;
         public final ForgeConfigSpec.DoubleValue worldSubtitleScale;
@@ -182,6 +183,9 @@ public class RoseloguesConfig {
             stayDurationTicks = builder
                     .comment("Extra ticks the full message stays on screen after finishing typing.")
                     .defineInRange("stayDurationTicks", 35, 5, 200);
+            ownSubtitleOffsetY = builder
+                    .comment("Vertical pixel offset for your own Action Bar subtitle (positive = higher, negative = lower).")
+                    .defineInRange("ownSubtitleOffsetY", 0, -50, 100);
             enableWorldSubtitles = builder
                     .comment("Show 2D dialogue subtitles over other players in multiplayer.")
                     .define("enableWorldSubtitles", true);
