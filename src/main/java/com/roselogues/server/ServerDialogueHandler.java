@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Monster;
@@ -41,6 +42,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -59,6 +61,10 @@ public class ServerDialogueHandler {
 
     private static Field lootTableField = null;
     private static boolean lootFieldChecked = false;
+
+    private static final Set<String> VALID_VOICES = Set.of(
+            "auto", "harp", "flute", "guitar", "xylophone", "banjo", "bass"
+    );
 
     private static final Set<String> ALLOWED_CLIENT_KEYS = Set.of(
             "hand", "drink", "thirst", "hunger",
@@ -88,10 +94,16 @@ public class ServerDialogueHandler {
             "minecraft:ender_dragon", "minecraft:wither",
             "minecraft:warden", "minecraft:elder_guardian"
     );
-
-    public static void updatePlayerVoice(UUID uuid, String voiceType, float voicePitch) {
-        playerVoices.put(uuid, new VoiceData(voiceType != null ? voiceType : "auto", voicePitch));
+    public static void updatePlayerVoice(ServerPlayer sender, String voiceType, float voicePitch) {
+        if (sender == null || !canTrigger(sender, "voice_sync", 1000L)) return;
+        String cleanType = (voiceType != null) ? voiceType.toLowerCase(Locale.ROOT).trim() : "auto";
+        if (!VALID_VOICES.contains(cleanType)) cleanType = "auto";
+        float cleanPitch = (Float.isNaN(voicePitch) || Float.isInfinite(voicePitch))
+                ? 0.0f
+                : Math.max(0.0f, Math.min(1.5f, voicePitch));
+        playerVoices.put(sender.getUUID(), new VoiceData(cleanType, cleanPitch));
     }
+
     private static boolean hasUnopenedLootTable(RandomizableContainerBlockEntity container) {
         if (!lootFieldChecked) {
             lootFieldChecked = true;
@@ -157,11 +169,18 @@ public class ServerDialogueHandler {
     }
 
     public static void handleClientRequest(ServerPlayer player, String key) {
-        if (ALLOWED_CLIENT_KEYS.contains(key) && canTriggerEvent(player, key)) {
+        if (player == null || !ALLOWED_CLIENT_KEYS.contains(key)) return;
+        if (player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
+
+        if ("hunger".equals(key) && player.getFoodData().getFoodLevel() > 6) return;
+        if ("warden_darkness".equals(key) && !player.hasEffect(MobEffects.DARKNESS)) return;
+        if ("poison".equals(key) && !player.hasEffect(MobEffects.POISON)
+                && !player.hasEffect(MobEffects.WITHER)) return;
+
+        if (canTriggerEvent(player, key)) {
             broadcastDialogue(player, key);
         }
     }
-
     private static int countServerTotems(Player player) {
         int total = 0;
         for (int i = 0; player.getInventory().getContainerSize() > i; i++) {
@@ -193,6 +212,7 @@ public class ServerDialogueHandler {
         }
         return false;
     }
+
     @SubscribeEvent
     public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
@@ -248,7 +268,6 @@ public class ServerDialogueHandler {
             if (canTriggerEvent(player, "tame")) broadcastDialogue(player, "tame");
         }
     }
-
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
@@ -287,6 +306,7 @@ public class ServerDialogueHandler {
             }
         }
     }
+
     @SubscribeEvent
     public static void onTotemUsed(LivingUseTotemEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
