@@ -1,9 +1,12 @@
 package com.roselogues;
 
+import com.roselogues.client.ClientDialogueHandler;
 import com.roselogues.config.PhraseManager;
 import com.roselogues.config.RoseloguesConfig;
 import com.roselogues.network.ModNetwork;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -34,12 +37,14 @@ public class RoseloguesMod {
     private void onConfigLoad(final ModConfigEvent.Loading event) {
         if (event.getConfig().getSpec() == RoseloguesConfig.CLIENT_SPEC) {
             PhraseManager.syncFromConfig();
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> ClientDialogueHandler::syncVoiceToServer);
         }
     }
 
     private void onConfigReload(final ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() == RoseloguesConfig.CLIENT_SPEC) {
             PhraseManager.syncFromConfig();
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> ClientDialogueHandler::syncVoiceToServer);
         }
     }
 }
