@@ -7,6 +7,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -101,7 +102,7 @@ public class WorldDialogueRenderer {
         long nowMs = System.currentTimeMillis();
 
         for (Player player : mc.level.players()) {
-            if (player == mc.player) continue;
+            if (player == mc.player || !player.isAlive() || player.isDeadOrDying()) continue;
             if (ClientDialogueHandler.getCachedWorldLines(player.getUUID(), mc) == null) continue;
             if (player.distanceToSqr(mc.player) > maxDistSq) continue;
             if (!checkLineOfSightCached(mc.player, player, nowMs)) continue;
@@ -130,8 +131,8 @@ public class WorldDialogueRenderer {
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
         if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
 
-        String ownText = ClientDialogueHandler.getOwnVisibleText();
-        if (ownText == null && projectedPositions.isEmpty()) return;
+        Component ownComponent = ClientDialogueHandler.getOwnVisibleComponent();
+        if (ownComponent == null && projectedPositions.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -139,14 +140,15 @@ public class WorldDialogueRenderer {
         GuiGraphics guiGraphics = event.getGuiGraphics();
         Font font = mc.font;
         long nowMs = System.currentTimeMillis();
+        int baseRgb = RoseloguesConfig.CLIENT.getSubtitleRgb() & 0xFFFFFF;
 
-        if (ownText != null) {
+        if (ownComponent != null) {
             int alpha = ClientDialogueHandler.getOwnAlpha();
             if (alpha > 4) {
-                int color = ((alpha & 0xFF) << 24) | 0xFFFFFF;
+                int color = ((alpha & 0xFF) << 24) | baseRgb;
                 int centerX = mc.getWindow().getGuiScaledWidth() / 2;
                 int bottomY = mc.getWindow().getGuiScaledHeight() - getDynamicBottomOffset(mc, nowMs);
-                guiGraphics.drawCenteredString(font, ownText, centerX, bottomY, color);
+                guiGraphics.drawCenteredString(font, ownComponent, centerX, bottomY, color);
             }
         }
 
@@ -161,7 +163,7 @@ public class WorldDialogueRenderer {
 
                 int alpha = ClientDialogueHandler.getWorldAlpha(uuid);
                 if (alpha <= 4) continue;
-                int color = ((alpha & 0xFF) << 24) | 0xFFFFFF;
+                int color = ((alpha & 0xFF) << 24) | baseRgb;
 
                 ScreenPos pos = entry.getValue();
                 int lineCount = Math.min(lines.size(), 3);
