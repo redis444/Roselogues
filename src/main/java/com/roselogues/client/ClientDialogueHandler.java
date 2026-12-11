@@ -81,7 +81,6 @@ public class ClientDialogueHandler {
             "banjo", VOICE_PROFILES.get(4),
             "bass", VOICE_PROFILES.get(5)
     );
-
     private static final Map<String, Integer> PRIORITIES = Map.ofEntries(
             Map.entry("weather_rain", 1), Map.entry("weather_thunder", 1), Map.entry("darkness", 1),
             Map.entry("hunger", 1), Map.entry("thirst", 1),
@@ -166,7 +165,6 @@ public class ClientDialogueHandler {
         }
         return -1;
     }
-
     private static VoiceProfile resolveVoice(UUID speakerUuid) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.player.getUUID().equals(speakerUuid)) {
@@ -184,7 +182,8 @@ public class ClientDialogueHandler {
         return voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.abs(u.hashCode()) % VOICE_PROFILES.size()));
     }
 
-    private static boolean canClientTrigger(String key, long cooldownMs) {
+    private static boolean canClientTrigger(String key) {
+        long cooldownMs = RoseloguesConfig.COMMON.getCooldownMs(key);
         long now = System.currentTimeMillis();
         Long until = clientTriggerCooldowns.get(key);
         if (until == null || now >= until) {
@@ -206,6 +205,7 @@ public class ClientDialogueHandler {
         ModNetwork.sendToServer(new ClientSayPacket(category));
         cooldownUntil = System.currentTimeMillis() + 5000L;
     }
+
     public static void onBroadcastReceived(String category, String speakerName, UUID speakerUuid) {
         if (!RoseloguesConfig.CLIENT.enabled.get()) return;
         Minecraft mc = Minecraft.getInstance();
@@ -215,7 +215,9 @@ public class ClientDialogueHandler {
         }
 
         int p = PRIORITIES.getOrDefault(category, 1);
-        if (currentDialogue != null && currentDialogue.priority >= p) return;
+        if (currentDialogue != null && (p >= 5 ? currentDialogue.priority > p : currentDialogue.priority >= p)) {
+            return;
+        }
 
         String mode = RoseloguesConfig.CLIENT.languageMode.get();
         String lang;
@@ -258,7 +260,6 @@ public class ClientDialogueHandler {
             wasRightClickDown = mc.options.keyUse.isDown();
             return;
         }
-
         boolean rDown = mc.options.keyUse.isDown();
         if (rDown && !wasRightClickDown && player.isCrouching()
                 && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
@@ -271,7 +272,7 @@ public class ClientDialogueHandler {
                 BlockHitResult hit = mc.level.clip(new ClipContext(eyePos, endPos, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
                 if (hit.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(hit.getBlockPos()).is(Blocks.WATER)) {
                     handBlockUntil = System.currentTimeMillis() + 3000L;
-                    if (canClientTrigger("hand", 15000L)) say("hand");
+                    if (canClientTrigger("hand")) say("hand");
                 }
             }
         }
@@ -282,10 +283,8 @@ public class ClientDialogueHandler {
                 int curT = getPlayerThirst(player);
                 if (curT >= 0) {
                     if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
-                        if (canClientTrigger("drink", 45000L)) {
-                            say("drink");
-                        }
-                    } else if (6 >= curT && canClientTrigger("thirst", 180000L)) {
+                        if (canClientTrigger("drink")) say("drink");
+                    } else if (6 >= curT && canClientTrigger("thirst")) {
                         say("thirst");
                     }
                     lastThirst = curT;
@@ -301,7 +300,7 @@ public class ClientDialogueHandler {
                 wasHot = false;
             } else if (wasCold && temp >= -15.0 && 15.0 >= temp && player.getTicksFrozen() == 0) {
                 wasCold = false;
-                if (canClientTrigger("warm_up", 120000L)) say("warm_up");
+                if (canClientTrigger("warm_up")) say("warm_up");
             }
 
             if (isHotNow) {
@@ -309,24 +308,24 @@ public class ClientDialogueHandler {
                 wasCold = false;
             } else if (wasHot && 15.0 >= temp && temp >= -15.0) {
                 wasHot = false;
-                if (canClientTrigger("cool_down", 120000L)) say("cool_down");
+                if (canClientTrigger("cool_down")) say("cool_down");
             }
 
             BlockPos pos = player.blockPosition();
             BlockState state = mc.level.getBlockState(pos);
             boolean isStuck = state.is(Blocks.COBWEB) || state.is(Blocks.SWEET_BERRY_BUSH);
 
-            if (player.hasEffect(MobEffects.DARKNESS) && canClientTrigger("warden_darkness", 120000L)) {
+            if (player.hasEffect(MobEffects.DARKNESS) && canClientTrigger("warden_darkness")) {
                 say("warden_darkness");
-            } else if ((player.hasEffect(MobEffects.POISON) || player.hasEffect(MobEffects.WITHER)) && canClientTrigger("poison", 100000L)) {
+            } else if ((player.hasEffect(MobEffects.POISON) || player.hasEffect(MobEffects.WITHER)) && canClientTrigger("poison")) {
                 say("poison");
-            } else if (isColdNow && canClientTrigger("freeze", 120000L)) {
+            } else if (isColdNow && canClientTrigger("freeze")) {
                 say("freeze");
-            } else if (isHotNow && canClientTrigger("heat", 120000L)) {
+            } else if (isHotNow && canClientTrigger("heat")) {
                 say("heat");
-            } else if (isStuck && canClientTrigger("stuck", 60000L)) {
+            } else if (isStuck && canClientTrigger("stuck")) {
                 say("stuck");
-            } else if (6 >= player.getFoodData().getFoodLevel() && canClientTrigger("hunger", 180000L)) {
+            } else if (6 >= player.getFoodData().getFoodLevel() && canClientTrigger("hunger")) {
                 say("hunger");
             } else {
                 int blockLight = mc.level.getBrightness(LightLayer.BLOCK, pos);
@@ -335,7 +334,7 @@ public class ClientDialogueHandler {
                 boolean isRealNight = (timeOfDay >= 13000L && 23000L >= timeOfDay);
                 boolean isDark = (2 >= blockLight) && (skyLight == 0 || isRealNight);
 
-                if (isDark && canClientTrigger("darkness", 240000L)) {
+                if (isDark && canClientTrigger("darkness")) {
                     say("darkness");
                 }
             }
