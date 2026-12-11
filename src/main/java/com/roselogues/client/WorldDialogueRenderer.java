@@ -5,7 +5,6 @@ import com.roselogues.RoseloguesMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.api.distmarker.Dist;
@@ -20,13 +19,14 @@ public class WorldDialogueRenderer {
 
     @SubscribeEvent
     public static void onRenderPlayerPost(RenderLivingEvent.Post<?, ?> event) {
+        if (!ClientDialogueHandler.hasWorldDialogues()) return;
         if (!(event.getEntity() instanceof Player player)) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || player == mc.player) return;
 
-        String text = ClientDialogueHandler.getVisibleWorldText(player.getUUID());
-        if (text == null || text.isEmpty()) return;
+        List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(player.getUUID());
+        if (lines == null || lines.isEmpty()) return;
 
         if (player.distanceToSqr(mc.player) > 256.0) return;
 
@@ -40,7 +40,6 @@ public class WorldDialogueRenderer {
         poseStack.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
         poseStack.scale(-0.022f, -0.022f, 0.022f);
 
-        List<FormattedCharSequence> lines = font.split(Component.literal(text), 140);
         int lineCount = Math.min(lines.size(), 3);
         float startY = -((lineCount - 1) * 5.0f);
 
