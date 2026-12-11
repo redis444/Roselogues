@@ -56,6 +56,8 @@ import java.util.concurrent.TimeUnit;
 @Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
 public class ClientDialogueHandler {
 
+    private static final boolean TEXT_ANIMATOR_LOADED = ModList.get().isLoaded("textanimator");
+
     private record VoiceProfile(SoundEvent sound, float basePitch) {}
 
     private static class ActiveDialogue {
@@ -68,6 +70,7 @@ public class ClientDialogueHandler {
         final long stayDurationMs;
         int lastRenderedChars = 0;
         String lastRenderedSlice = "";
+        Component cachedComponent = null;
         List<FormattedCharSequence> cachedLines = List.of();
         int currentAlpha = 255;
 
@@ -77,6 +80,16 @@ public class ClientDialogueHandler {
             this.startTimeMs = System.currentTimeMillis();
             this.charDelayMs = Math.max(1, typingSpeedTicks) * 50L;
             this.stayDurationMs = Math.max(1, stayDurationTicks) * 50L;
+        }
+
+        private static Component wrapAnimation(String slice) {
+            if (TEXT_ANIMATOR_LOADED) {
+                RoseloguesConfig.TextAnimationType anim = RoseloguesConfig.CLIENT.textAnimation.get();
+                if (anim != null && !anim.tag.isEmpty()) {
+                    return Component.literal("<" + anim.tag + ">" + slice + "</" + anim.tag + ">");
+                }
+            }
+            return Component.literal(slice);
         }
 
         boolean updateSlice(long now) {
@@ -90,6 +103,13 @@ public class ClientDialogueHandler {
                 if (text.charAt(idx) == '§' && idx + 1 < len) {
                     idx += 2;
                     continue;
+                }
+                if (TEXT_ANIMATOR_LOADED && text.charAt(idx) == '<') {
+                    int close = text.indexOf('>', idx);
+                    if (close > idx && close - idx <= 24) {
+                        idx = close + 1;
+                        continue;
+                    }
                 }
                 idx += Character.charCount(text.codePointAt(idx));
                 steps++;
@@ -114,6 +134,7 @@ public class ClientDialogueHandler {
             if (idx != lastRenderedChars) {
                 lastRenderedChars = idx;
                 lastRenderedSlice = text.substring(0, idx);
+                cachedComponent = wrapAnimation(lastRenderedSlice);
                 cachedLines = null;
             }
             return true;
@@ -142,19 +163,23 @@ public class ClientDialogueHandler {
             Map.entry("weather_rain", 1), Map.entry("weather_thunder", 1), Map.entry("darkness", 1),
             Map.entry("hunger", 1), Map.entry("thirst", 1),
             Map.entry("reply_hurt", 2), Map.entry("reply_rare_ore", 2), Map.entry("vial_miss", 2),
+            Map.entry("handover_give", 2), Map.entry("reply_handover", 2),
             Map.entry("warm_up", 2), Map.entry("cool_down", 2), Map.entry("eat", 2),
             Map.entry("drink", 2), Map.entry("hand", 2), Map.entry("fishing", 2),
             Map.entry("loot_chest", 2), Map.entry("tame", 2), Map.entry("rare_ore", 2),
+            Map.entry("friendly_fire_attack", 3), Map.entry("friendly_fire_hurt", 3),
+            Map.entry("reply_help", 3), Map.entry("reply_raid_start", 3), Map.entry("reply_raid_victory", 3),
             Map.entry("reply_low_hp", 3), Map.entry("reply_boss_kill", 3), Map.entry("reply_totem", 3),
             Map.entry("stuck", 3), Map.entry("eat_bad", 3), Map.entry("freeze", 3),
             Map.entry("heat", 3), Map.entry("poison", 3), Map.entry("dimension_nether", 3),
             Map.entry("dimension_end", 3), Map.entry("attack", 3), Map.entry("sniper_hit", 3),
             Map.entry("fall", 3),
-            Map.entry("ally_death", 4), Map.entry("vial_revive", 4),
+            Map.entry("raid_start", 4), Map.entry("raid_victory", 4), Map.entry("raid_defeat", 4),
+            Map.entry("ally_death", 4), Map.entry("ally_kill", 4), Map.entry("vial_revive", 4),
             Map.entry("victory", 4), Map.entry("boss_kill", 4), Map.entry("warden_darkness", 4),
             Map.entry("item_broken", 4), Map.entry("magic", 4), Map.entry("explosion", 4),
             Map.entry("fire", 4), Map.entry("drown", 4), Map.entry("hurt", 4),
-            Map.entry("low_hp", 5),
+            Map.entry("call_help", 5), Map.entry("low_hp", 5),
             Map.entry("totem_used", 6), Map.entry("totem_last", 6)
     );
     private static final ScheduledExecutorService ENV_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -243,11 +268,11 @@ public class ClientDialogueHandler {
         return !worldDialogues.isEmpty();
     }
 
-    public static String getOwnVisibleText() {
+    public static Component getOwnVisibleComponent() {
         if (ownDialogue == null) return null;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || player.isUnderWater()) {
+        if (player == null || !player.isAlive() || player.isDeadOrDying() || player.isUnderWater()) {
             ownDialogue = null;
             return null;
         }
@@ -256,7 +281,7 @@ public class ClientDialogueHandler {
             cooldownUntil = System.currentTimeMillis() + 5000L;
             return null;
         }
-        return ownDialogue.lastRenderedSlice.isEmpty() ? null : ownDialogue.lastRenderedSlice;
+        return ownDialogue.lastRenderedSlice.isEmpty() ? null : ownDialogue.cachedComponent;
     }
 
     public static int getOwnAlpha() {
@@ -270,9 +295,9 @@ public class ClientDialogueHandler {
             worldDialogues.remove(playerUuid);
             return null;
         }
-        if (d.lastRenderedSlice.isEmpty()) return null;
+        if (d.lastRenderedSlice.isEmpty() || d.cachedComponent == null) return null;
         if (d.cachedLines == null) {
-            d.cachedLines = mc.font.split(Component.literal(d.lastRenderedSlice), 140);
+            d.cachedLines = mc.font.split(d.cachedComponent, 140);
         }
         return d.cachedLines;
     }
@@ -391,7 +416,7 @@ public class ClientDialogueHandler {
 
     private static void say(String category) {
         Minecraft mc = Minecraft.getInstance();
-        if (!isDialogueEnabled(mc) || mc.player == null || mc.player.isUnderWater()) return;
+        if (!isDialogueEnabled(mc) || mc.player == null || !mc.player.isAlive() || mc.player.isDeadOrDying() || mc.player.isUnderWater()) return;
 
         int p = PRIORITIES.getOrDefault(category, 1);
         if ((ownDialogue != null && ownDialogue.priority >= p) || (ownDialogue == null && 5 > p && cooldownUntil > System.currentTimeMillis())) {
@@ -416,6 +441,13 @@ public class ClientDialogueHandler {
                 idx += 2;
                 continue;
             }
+            if (TEXT_ANIMATOR_LOADED && text.charAt(idx) == '<') {
+                int close = text.indexOf('>', idx);
+                if (close > idx && close - idx <= 24) {
+                    idx = close + 1;
+                    continue;
+                }
+            }
             int cp = text.codePointAt(idx);
             idx += Character.charCount(cp);
             if (cp != ' ' && cp != '.' && cp != ',' && cp != '!' && cp != '?' && cp != '-') {
@@ -439,7 +471,7 @@ public class ClientDialogueHandler {
 
         boolean isSelf = mc.player.getUUID().equals(speakerUuid);
         Player speaker = isSelf ? mc.player : (mc.level != null ? mc.level.getPlayerByUUID(speakerUuid) : null);
-        if (speaker != null && speaker.isUnderWater()) return;
+        if (speaker == null || !speaker.isAlive() || speaker.isDeadOrDying() || speaker.isUnderWater()) return;
 
         int p = PRIORITIES.getOrDefault(category, 1);
         ActiveDialogue existing = isSelf ? ownDialogue : worldDialogues.get(speakerUuid);
@@ -492,7 +524,7 @@ public class ClientDialogueHandler {
     private static void checkHandDrink(Player player) {
         if (!(player instanceof LocalPlayer local) || !local.isCrouching()) return;
         if (!local.getMainHandItem().isEmpty() || !local.getOffhandItem().isEmpty()) return;
-        if (local.isCreative() || local.isSpectator()) return;
+        if (local.isCreative() || local.isSpectator() || !local.isAlive()) return;
 
         initModHooks();
         int curThirst = getPlayerThirst(local);
@@ -509,7 +541,7 @@ public class ClientDialogueHandler {
 
     @SubscribeEvent
     public static void onEffectAdded(MobEffectEvent.Added event) {
-        if (!(event.getEntity() instanceof LocalPlayer player) || player.isCreative() || player.isSpectator()) return;
+        if (!(event.getEntity() instanceof LocalPlayer player) || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
         MobEffect effect = event.getEffectInstance().getEffect();
         if (effect == MobEffects.DARKNESS && canClientTrigger("warden_darkness")) {
             say("warden_darkness");
@@ -522,11 +554,11 @@ public class ClientDialogueHandler {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || !isDialogueEnabled(mc)) return;
-        if (player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
+        if (!player.isAlive() || player.isDeadOrDying() || player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
 
         initModHooks();
 
-        if (player.isAlive() && player.getHealth() > 0) {
+        if (player.getHealth() > 0) {
             int curT = getPlayerThirst(player);
             if (curT >= 0) {
                 if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
