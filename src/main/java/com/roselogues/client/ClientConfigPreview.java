@@ -23,7 +23,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 @Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
 public class ClientConfigPreview {
@@ -135,13 +138,20 @@ public class ClientConfigPreview {
                 ? Math.max(0.5f, Math.min(1.5f, cleanPitch))
                 : ClientDialogueHandler.getPreviewDefaultPitch(uuid, voiceType);
         float volume = Math.max(0.15f, Math.min(1.0f, voiceVol));
-        int stepTicks = Math.max(1, typingSpeed * everyN);
+        long stepMs = Math.max(1, typingSpeed * everyN) * 50L;
 
         SoundManager soundManager = mc.getSoundManager();
         soundManager.stop(sound.getLocation(), SoundSource.MASTER);
+
         for (int i = 0; i < 5; i++) {
             float pitch = basePitch + ThreadLocalRandom.current().nextFloat() * 0.12f;
-            soundManager.playDelayed(SimpleSoundInstance.forUI(sound, pitch, volume), i * stepTicks);
+            long delayMs = i * stepMs;
+            if (delayMs == 0L) {
+                soundManager.play(SimpleSoundInstance.forUI(sound, pitch, volume));
+            } else {
+                Executor delayed = CompletableFuture.delayedExecutor(delayMs, TimeUnit.MILLISECONDS, mc);
+                CompletableFuture.runAsync(() -> soundManager.play(SimpleSoundInstance.forUI(sound, pitch, volume)), delayed);
+            }
         }
     }
 }
