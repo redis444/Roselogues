@@ -42,5 +42,6 @@
   "roselogues.config.trigger.reply_rare_ore": "Ответ на редкую руду союзника",
   "roselogues.config.trigger.reply_boss_kill": "Ответ на победу союзника над боссом",
   "roselogues.config.trigger.reply_totem": "Ответ на тотем союзника",
-  "roselogues.config.trigger.vial_revive": "Воскрешение союзника склянкой (Vial of Revival)"
+  "roselogues.config.trigger.vial_revive": "Воскрешение союзника склянкой (Vial of Revival)",
+  "roselogues.config.trigger.vial_miss": "Бросок склянки воскрешения в пустоту"
 }
