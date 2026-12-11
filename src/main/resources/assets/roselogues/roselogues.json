@@ -172,15 +172,75 @@
       "Let's go, pal.",
       "That wasn't so hard."
     ],
+    "raid_start": [
+      "Pillagers! They're raiding the village!",
+      "Hear that horn? Get ready to defend!",
+      "A raid! Keep the villagers safe!"
+    ],
+    "raid_victory": [
+      "The village is safe! We did it!",
+      "That's the last of them. Hero of the village!",
+      "Good riddance, pillagers!"
+    ],
+    "raid_defeat": [
+      "No... we failed to protect them.",
+      "They wiped out the village...",
+      "We couldn't hold them off."
+    ],
+    "reply_raid_start": [
+      "Weapons ready, let's push them back!",
+      "I've got your back, let's defend the gates!",
+      "Bring it on!"
+    ],
+    "reply_raid_victory": [
+      "That was a tough fight, well played!",
+      "We actually held the line!",
+      "Time to collect our rewards!"
+    ],
     "ally_death": [
       "No! Hang in there!",
       "I'll avenge you!",
       "Hold on, don't leave me alone here!"
     ],
+    "ally_kill": [
+      "No, what have I done?! I'm sorry!",
+      "I didn't mean to! Forgive me!",
+      "Oh no... that was my fault..."
+    ],
     "idle_chat": [
       "Quiet today, isn't it?",
       "Glad to have some company out here.",
       "Stay close, who knows what's lurking around."
+    ],
+    "call_help": [
+      "Help! I'm in trouble over here!",
+      "Cover me, I'm not gonna make it!",
+      "Need backup, fast!"
+    ],
+    "reply_help": [
+      "Hold on, I'm on my way!",
+      "Hang tight, coming to help!",
+      "I got you, stay alive!"
+    ],
+    "friendly_fire_attack": [
+      "Oops, sorry! Didn't mean to hit you!",
+      "My bad, watch out!",
+      "Sorry, thought you were a mob!"
+    ],
+    "friendly_fire_hurt": [
+      "Hey, watch it! I'm on your side!",
+      "Ow! Friendly fire!",
+      "Careful with that weapon!"
+    ],
+    "handover_give": [
+      "Here, take this!",
+      "Catch! You might need it.",
+      "Pass this along, use it well."
+    ],
+    "reply_handover": [
+      "Thanks, I owe you one!",
+      "Appreciate it, partner!",
+      "Just what I needed, thanks!"
     ],
     "reply_hurt": [
       "Watch your back!",
@@ -391,15 +451,75 @@
       "Погнали, приятель.",
       "Это было не так уж сложно."
     ],
+    "raid_start": [
+      "Разбойники! Начался рейд на деревню!",
+      "Слышите горн? К бою, защищаем деревню!",
+      "Рейд! Не дайте им добраться до жителей!"
+    ],
+    "raid_victory": [
+      "Деревня спасена! Мы справились!",
+      "Это был последний. Герой деревни!",
+      "Скатертью дорога, разбойники!"
+    ],
+    "raid_defeat": [
+      "Нет... мы не смогли их защитить.",
+      "Они разгромили деревню...",
+      "Мы не удержали оборону."
+    ],
+    "reply_raid_start": [
+      "Оружие наготове, отбросим их!",
+      "Я прикрою, держим оборону!",
+      "Ну, погнали!"
+    ],
+    "reply_raid_victory": [
+      "Жаркий был бой, отличная работа!",
+      "Мы всё-таки удержали деревню!",
+      "Пора забирать награды!"
+    ],
     "ally_death": [
       "Нет! Держись!",
       "Я отомщу за тебя!",
       "Не смей оставлять меня здесь одного!"
     ],
+    "ally_kill": [
+      "Нет, что я наделал?! Прости!",
+      "Я не хотел! Прости меня!",
+      "Ох нет... это моя вина..."
+    ],
     "idle_chat": [
       "Тихо сегодня, да?",
       "Хорошо, когда рядом есть напарник.",
       "Держись поближе, мало ли кто тут бродит."
+    ],
+    "call_help": [
+      "Помогите! Я тут влип!",
+      "Прикрой меня, я не вытяну!",
+      "Срочно нужна подмога!"
+    ],
+    "reply_help": [
+      "Держись, я уже бегу!",
+      "Не сдавайся, спешу на помощь!",
+      "Я рядом, только живи!"
+    ],
+    "friendly_fire_attack": [
+      "Ой, прости! Не хотел тебя задеть!",
+      "Мой косяк, берегись!",
+      "Прости, принял тебя за моба!"
+    ],
+    "friendly_fire_hurt": [
+      "Эй, аккуратнее! Я свой!",
+      "Ай! Огонь по своим!",
+      "Осторожнее с оружием!"
+    ],
+    "handover_give": [
+      "Держи, пригодится!",
+      "Лови! Тебе нужнее.",
+      "Вот, пользуйся на здоровье."
+    ],
+    "reply_handover": [
+      "Спасибо, выручил!",
+      "Благодарю, напарник!",
+      "То, что нужно, спасибо!"
     ],
     "reply_hurt": [
       "Осторожнее там!",
