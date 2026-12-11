@@ -6,6 +6,7 @@ import com.roselogues.config.RoseloguesConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
@@ -16,9 +17,11 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +35,24 @@ public class WorldDialogueRenderer {
     private static final Map<UUID, ScreenPos> projectedPositions = new HashMap<>();
     private static final Vector4f tempVec = new Vector4f();
     private static final Matrix4f combinedMatrix = new Matrix4f();
+
+    private static Field highlightTimerField = null;
+    private static boolean highlightChecked = false;
+
+    private static boolean isItemNameVisible(Minecraft mc) {
+        if (!highlightChecked) {
+            highlightChecked = true;
+            try {
+                highlightTimerField = ObfuscationReflectionHelper.findField(Gui.class, "f_92990_");
+            } catch (Exception ignored) {}
+        }
+        if (highlightTimerField != null) {
+            try {
+                return highlightTimerField.getInt(mc.gui) > 0;
+            } catch (Exception ignored) {}
+        }
+        return false;
+    }
 
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
@@ -96,7 +117,8 @@ public class WorldDialogueRenderer {
 
         if (ownText != null) {
             int centerX = mc.getWindow().getGuiScaledWidth() / 2;
-            int bottomY = mc.getWindow().getGuiScaledHeight() - 68;
+            int offset = isItemNameVisible(mc) ? 80 : 68;
+            int bottomY = mc.getWindow().getGuiScaledHeight() - offset;
             guiGraphics.drawCenteredString(font, ownText, centerX, bottomY, 0xFFFFFF);
         }
 
