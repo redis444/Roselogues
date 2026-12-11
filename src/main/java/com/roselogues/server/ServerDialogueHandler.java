@@ -164,6 +164,7 @@ public class ServerDialogueHandler {
         if (!isCritical) {
             commitCooldown(sender, globalChannel, globalCd);
         }
+
         ServerLevel level = sender.serverLevel();
         List<ServerPlayer> players = level.players();
         if (players.isEmpty()) return;
@@ -171,9 +172,10 @@ public class ServerDialogueHandler {
         double radius = RoseloguesConfig.COMMON.hearRadius.get();
         double radiusSq = radius * radius;
         VoiceData voice = playerVoices.getOrDefault(sender.getUUID(), DEFAULT_VOICE);
+        int phraseIndex = ThreadLocalRandom.current().nextInt(10000);
 
         ServerBroadcastPacket packet = new ServerBroadcastPacket(
-                key, sender.getName().getString(), sender.getUUID(), voice.voiceType, voice.voicePitch
+                key, sender.getUUID(), voice.voiceType, voice.voicePitch, phraseIndex
         );
         for (ServerPlayer p : players) {
             if (Math.abs(p.getX() - sender.getX()) > radius || Math.abs(p.getZ() - sender.getZ()) > radius) continue;
@@ -182,7 +184,6 @@ public class ServerDialogueHandler {
             }
         }
     }
-
     public static void handleClientRequest(ServerPlayer player, String key) {
         if (player == null || !ALLOWED_CLIENT_KEYS.contains(key)) return;
         if (player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
@@ -244,6 +245,7 @@ public class ServerDialogueHandler {
             }
         }
     }
+
     @SubscribeEvent
     public static void onBlockBroken(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
@@ -288,7 +290,6 @@ public class ServerDialogueHandler {
             tryTriggerDialogue(player, "dimension_end");
         }
     }
-
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
@@ -316,6 +317,7 @@ public class ServerDialogueHandler {
             }
         }
     }
+
     @SubscribeEvent
     public static void onTotemUsed(LivingUseTotemEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
