@@ -4,6 +4,7 @@ import com.roselogues.RoseloguesMod;
 import com.roselogues.config.RoseloguesConfig;
 import com.roselogues.network.ModNetwork;
 import com.roselogues.network.ServerBroadcastPacket;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -15,16 +16,21 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.AnimalTameEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
@@ -39,6 +45,7 @@ import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -60,11 +67,16 @@ import java.util.concurrent.TimeUnit;
 public class ServerDialogueHandler {
 
     private record VoiceData(String voiceType, float voicePitch) {}
+    private record VialImpact(UUID throwerUuid, ResourceLocation dim, double x, double y, double z, long expiresAtMs) {}
+
+    private static final boolean COLD_SWEAT_LOADED = ModList.get().isLoaded("cold_sweat");
+    private static final boolean VIAL_MOD_LOADED = ModList.get().isLoaded("vialofrevival");
 
     private static final VoiceData DEFAULT_VOICE = new VoiceData("auto", 0.0f);
     private static final Map<UUID, VoiceData> playerVoices = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Long>> playerCooldowns = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, String> weatherStateByDim = new ConcurrentHashMap<>();
+    private static final List<VialImpact> recentVialImpacts = new ArrayList<>();
 
     private static final ScheduledExecutorService REPLY_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "Roselogues-ReplyScheduler");
@@ -89,10 +101,10 @@ public class ServerDialogueHandler {
             "totem_last", "totem_used", "low_hp",
             "hurt", "fall", "fire", "drown",
             "explosion", "magic", "attack", "sniper_hit",
-            "victory", "boss_kill", "item_broken", "ally_death"
+            "victory", "boss_kill", "item_broken", "ally_death", "vial_revive"
     );
     private static final Set<String> CRITICAL_KEYS = Set.of(
-            "totem_last", "totem_used", "low_hp", "ally_death"
+            "totem_last", "totem_used", "low_hp", "ally_death", "vial_revive"
     );
 
     private static final Map<String, String> REPLY_TRIGGERS = Map.of(
@@ -233,11 +245,24 @@ public class ServerDialogueHandler {
     public static void handleClientRequest(ServerPlayer player, String key) {
         if (player == null || !ALLOWED_CLIENT_KEYS.contains(key)) return;
         if (player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
+        if (!canTrigger(player, "net_say_rate", 500L)) return;
 
         if ("hunger".equals(key) && player.getFoodData().getFoodLevel() > 6) return;
         if ("warden_darkness".equals(key) && !player.hasEffect(MobEffects.DARKNESS)) return;
         if ("poison".equals(key) && !player.hasEffect(MobEffects.POISON)
                 && !player.hasEffect(MobEffects.WITHER)) return;
+        if ("stuck".equals(key)) {
+            BlockState state = player.level().getBlockState(player.blockPosition());
+            if (!state.is(Blocks.COBWEB) && !state.is(Blocks.SWEET_BERRY_BUSH)) return;
+        }
+        if ("freeze".equals(key) && !COLD_SWEAT_LOADED && player.getTicksFrozen() <= 0) return;
+        if ("darkness".equals(key)) {
+            ServerLevel lvl = player.serverLevel();
+            if (lvl.dimensionType().hasCeiling() || lvl.dimensionType().hasFixedTime()) return;
+            if (player.hasEffect(MobEffects.NIGHT_VISION)) return;
+            BlockPos pos = player.blockPosition();
+            if (lvl.getBrightness(LightLayer.BLOCK, pos) > 4) return;
+        }
 
         tryTriggerDialogue(player, key);
     }
@@ -252,7 +277,7 @@ public class ServerDialogueHandler {
         return total;
     }
 
-    private static boolean isBadFood(ItemStack stack) {
+    private static boolean isBadFood(ItemStack stack, Player player) {
         if (stack.isEmpty()) return false;
         ResourceLocation regName = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (regName != null) {
@@ -261,16 +286,73 @@ public class ServerDialogueHandler {
                 return true;
             }
         }
-        FoodProperties props = stack.getFoodProperties(null);
-        if (props != null) {
-            for (var pair : props.getEffects()) {
-                MobEffectInstance inst = pair.getFirst();
-                if (inst != null && !inst.getEffect().isBeneficial()) {
-                    return true;
+        try {
+            FoodProperties props = stack.getFoodProperties(player);
+            if (props != null) {
+                for (var pair : props.getEffects()) {
+                    MobEffectInstance inst = pair.getFirst();
+                    if (inst != null && !inst.getEffect().isBeneficial()) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    @SubscribeEvent
+    public static void onVialEntityLeave(EntityLeaveLevelEvent event) {
+        if (!VIAL_MOD_LOADED || event.getLevel().isClientSide()) return;
+        if (!(event.getEntity() instanceof Projectile proj)) return;
+        if (!(proj.getOwner() instanceof ServerPlayer thrower)) return;
+
+        ResourceLocation entityId = ForgeRegistries.ENTITY_TYPES.getKey(proj.getType());
+        if (entityId != null && "vialofrevival".equals(entityId.getNamespace())) {
+            long now = System.currentTimeMillis();
+            synchronized (recentVialImpacts) {
+                recentVialImpacts.removeIf(v -> now >= v.expiresAtMs);
+                recentVialImpacts.add(new VialImpact(
+                        thrower.getUUID(),
+                        event.getLevel().dimension().location(),
+                        proj.getX(), proj.getY(), proj.getZ(),
+                        now + 1500L
+                ));
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerGameModeChange(PlayerEvent.PlayerChangeGameModeEvent event) {
+        if (!VIAL_MOD_LOADED || !(event.getEntity() instanceof ServerPlayer revived)) return;
+        if (event.getCurrentGameMode() != GameType.SPECTATOR || event.getNewGameMode() != GameType.SURVIVAL) return;
+
+        long now = System.currentTimeMillis();
+        ResourceLocation dim = revived.level().dimension().location();
+        UUID reviverUuid = null;
+
+        synchronized (recentVialImpacts) {
+            recentVialImpacts.removeIf(v -> now >= v.expiresAtMs);
+            for (int i = recentVialImpacts.size() - 1; i >= 0; i--) {
+                VialImpact impact = recentVialImpacts.get(i);
+                if (!impact.dim.equals(dim)) continue;
+                if (impact.throwerUuid.equals(revived.getUUID())) continue;
+                double dx = revived.getX() - impact.x;
+                double dy = revived.getY() - impact.y;
+                double dz = revived.getZ() - impact.z;
+                if (dx * dx + dy * dy + dz * dz <= 256.0) {
+                    reviverUuid = impact.throwerUuid;
+                    recentVialImpacts.remove(i);
+                    break;
                 }
             }
         }
-        return false;
+
+        if (reviverUuid != null && revived.getServer() != null) {
+            ServerPlayer reviver = revived.getServer().getPlayerList().getPlayer(reviverUuid);
+            if (reviver != null && reviver.isAlive() && reviver.level() == revived.level()) {
+                tryTriggerDialogue(reviver, "vial_revive");
+            }
+        }
     }
 
     @SubscribeEvent
@@ -279,7 +361,7 @@ public class ServerDialogueHandler {
         ItemStack item = event.getItem();
         if (!item.isEdible()) return;
 
-        tryTriggerDialogue(player, isBadFood(item) ? "eat_bad" : "eat");
+        tryTriggerDialogue(player, isBadFood(item, player) ? "eat_bad" : "eat");
     }
 
     @SubscribeEvent
@@ -449,6 +531,7 @@ public class ServerDialogueHandler {
         }
 
         if (source.getEntity() instanceof ServerPlayer attacker && !attacker.isCreative() && event.getAmount() >= 2.0f) {
+            if (attacker.getUUID().equals(target.getUUID())) return;
             double distSq = attacker.distanceToSqr(target);
             boolean isRanged = dmgType.equals("arrow") || dmgType.equals("trident") || source.getDirectEntity() != attacker;
             if (isRanged && distSq >= 625.0) {
@@ -488,6 +571,7 @@ public class ServerDialogueHandler {
         }
 
         if (!(event.getSource().getEntity() instanceof ServerPlayer killer) || killer.isCreative()) return;
+        if (killer.getUUID().equals(victim.getUUID())) return;
 
         ResourceLocation regName = ForgeRegistries.ENTITY_TYPES.getKey(victim.getType());
         String victimId = regName != null ? regName.toString() : "";
@@ -498,16 +582,24 @@ public class ServerDialogueHandler {
             return;
         }
 
-        if (!(victim instanceof Monster || victim instanceof Player)) {
+        if (victim instanceof Player) {
+            tryTriggerDialogue(killer, "victory");
+            return;
+        }
+
+        if (!(victim instanceof Monster)) {
             return;
         }
 
         UUID vUuid = victim.getUUID();
         UUID kUuid = killer.getUUID();
-        AABB box = new AABB(killer.getX() - 10, killer.getY() - 5, killer.getZ() - 10, killer.getX() + 10, killer.getY() + 5, killer.getZ() + 10);
-        Monster otherAggro = killer.level().getNearestEntity(Monster.class, TargetingConditions.forNonCombat().ignoreLineOfSight(), killer, killer.getX(), killer.getY(), killer.getZ(), box);
-        if (otherAggro != null && !otherAggro.getUUID().equals(vUuid) && otherAggro.getTarget() != null && otherAggro.getTarget().getUUID().equals(kUuid)) {
-            return;
+        AABB box = new AABB(killer.getX() - 12, killer.getY() - 6, killer.getZ() - 12,
+                killer.getX() + 12, killer.getY() + 6, killer.getZ() + 12);
+        List<Monster> nearbyMonsters = killer.level().getEntitiesOfClass(Monster.class, box);
+        for (Monster m : nearbyMonsters) {
+            if (m.isAlive() && !m.getUUID().equals(vUuid) && m.getTarget() != null && m.getTarget().getUUID().equals(kUuid)) {
+                return;
+            }
         }
         tryTriggerDialogue(killer, "victory");
     }
@@ -524,5 +616,8 @@ public class ServerDialogueHandler {
         playerCooldowns.clear();
         playerVoices.clear();
         weatherStateByDim.clear();
+        synchronized (recentVialImpacts) {
+            recentVialImpacts.clear();
+        }
     }
 }
