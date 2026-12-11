@@ -47,7 +47,7 @@
     "magic": [
       "Screw magic.",
       "Magic is nothing but trouble.",
-      "Alright, I want that stuff."
+      "Enough magic!"
     ],
     "low_hp": [
       "Ugh, I'm not dying here...",
@@ -221,7 +221,7 @@
     "magic": [
       "К черту магию.",
       "От этой магии одни проблемы.",
-      "Так, мне нужна эта штука."
+      "Хватит магии!"
     ],
     "low_hp": [
       "Угх, я здесь не сдохну...",
