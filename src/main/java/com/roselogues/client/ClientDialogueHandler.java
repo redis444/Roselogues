@@ -233,6 +233,20 @@ public class ClientDialogueHandler {
         return customPitch > 0.0f ? new VoiceProfile(auto.sound(), customPitch) : auto;
     }
 
+    public static SoundEvent getPreviewSound(UUID uuid, String type) {
+        String chosen = type != null ? type.toLowerCase(Locale.ROOT).trim() : "auto";
+        VoiceProfile custom = NAMED_VOICES.get(chosen);
+        if (custom != null) return custom.sound();
+        return voiceCache.computeIfAbsent(uuid, u -> VOICE_PROFILES.get(Math.floorMod(u.hashCode(), VOICE_PROFILES.size()))).sound();
+    }
+
+    public static float getPreviewDefaultPitch(UUID uuid, String type) {
+        String chosen = type != null ? type.toLowerCase(Locale.ROOT).trim() : "auto";
+        VoiceProfile custom = NAMED_VOICES.get(chosen);
+        if (custom != null) return custom.basePitch();
+        return voiceCache.computeIfAbsent(uuid, u -> VOICE_PROFILES.get(Math.floorMod(u.hashCode(), VOICE_PROFILES.size()))).basePitch();
+    }
+
     private static boolean canClientTrigger(String key) {
         long cooldownMs = RoseloguesConfig.COMMON.getCooldownMs(key);
         if (cooldownMs <= 0) return true;
