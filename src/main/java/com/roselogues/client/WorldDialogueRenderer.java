@@ -6,6 +6,7 @@ import com.roselogues.config.RoseloguesConfig;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
@@ -17,9 +18,11 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,30 @@ public class WorldDialogueRenderer {
     private static final Vector4f tempVec = new Vector4f();
     private static final Matrix4f combinedMatrix = new Matrix4f();
 
+    private static Field toolHighlightTimerField = null;
+    private static boolean toolTimerChecked = false;
+
+    private static boolean isItemNameVisible(Minecraft mc) {
+        if (!toolTimerChecked) {
+            toolTimerChecked = true;
+            try {
+                toolHighlightTimerField = ObfuscationReflectionHelper.findField(Gui.class, "f_92990_");
+            } catch (Exception ignored) {
+                try {
+                    Field f = Gui.class.getDeclaredField("toolHighlightTimer");
+                    f.setAccessible(true);
+                    toolHighlightTimerField = f;
+                } catch (Exception ignored2) {}
+            }
+        }
+        if (toolHighlightTimerField != null && mc.gui != null) {
+            try {
+                return toolHighlightTimerField.getInt(mc.gui) > 0;
+            } catch (Exception ignored) {}
+        }
+        return false;
+    }
+
     private static int getDynamicBottomOffset(Minecraft mc) {
         int barHeight = 39;
         if (mc.gui instanceof ForgeGui forgeGui) {
@@ -42,7 +69,8 @@ public class WorldDialogueRenderer {
         if (mc.gameMode != null && !mc.gameMode.canHurtPlayer()) {
             barHeight = 25;
         }
-        return barHeight + 36 + RoseloguesConfig.CLIENT.ownSubtitleOffsetY.get();
+        int itemNameShift = isItemNameVisible(mc) ? 14 : 0;
+        return barHeight + 36 + itemNameShift + RoseloguesConfig.CLIENT.ownSubtitleOffsetY.get();
     }
 
     @SubscribeEvent
@@ -107,9 +135,13 @@ public class WorldDialogueRenderer {
         Font font = mc.font;
 
         if (ownText != null) {
-            int centerX = mc.getWindow().getGuiScaledWidth() / 2;
-            int bottomY = mc.getWindow().getGuiScaledHeight() - getDynamicBottomOffset(mc);
-            guiGraphics.drawCenteredString(font, ownText, centerX, bottomY, 0xFFFFFF);
+            int alpha = ClientDialogueHandler.getOwnAlpha();
+            if (alpha > 4) {
+                int color = ((alpha & 0xFF) << 24) | 0xFFFFFF;
+                int centerX = mc.getWindow().getGuiScaledWidth() / 2;
+                int bottomY = mc.getWindow().getGuiScaledHeight() - getDynamicBottomOffset(mc);
+                guiGraphics.drawCenteredString(font, ownText, centerX, bottomY, color);
+            }
         }
 
         if (!projectedPositions.isEmpty()) {
@@ -117,8 +149,13 @@ public class WorldDialogueRenderer {
             float scale = RoseloguesConfig.CLIENT.worldSubtitleScale.get().floatValue();
 
             for (Map.Entry<UUID, ScreenPos> entry : projectedPositions.entrySet()) {
-                List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(entry.getKey(), mc);
+                UUID uuid = entry.getKey();
+                List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(uuid, mc);
                 if (lines == null || lines.isEmpty()) continue;
+
+                int alpha = ClientDialogueHandler.getWorldAlpha(uuid);
+                if (alpha <= 4) continue;
+                int color = ((alpha & 0xFF) << 24) | 0xFFFFFF;
 
                 ScreenPos pos = entry.getValue();
                 int lineCount = Math.min(lines.size(), 3);
@@ -131,7 +168,7 @@ public class WorldDialogueRenderer {
                 }
 
                 for (int i = 0; i < lineCount; i++) {
-                    guiGraphics.drawCenteredString(font, lines.get(i), 0, startY + i * 10, 0xFFFFFF);
+                    guiGraphics.drawCenteredString(font, lines.get(i), 0, startY + i * 10, color);
                 }
 
                 poseStack.popPose();
