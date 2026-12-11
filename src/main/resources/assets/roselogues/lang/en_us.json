@@ -42,5 +42,6 @@
   "roselogues.config.trigger.reply_rare_ore": "Reply to Ally Finding Rare Ore",
   "roselogues.config.trigger.reply_boss_kill": "Reply to Ally Killing a Boss",
   "roselogues.config.trigger.reply_totem": "Reply to Ally Using a Totem",
-  "roselogues.config.trigger.vial_revive": "Revived Ally with Vial of Revival"
+  "roselogues.config.trigger.vial_revive": "Revived Ally with Vial of Revival",
+  "roselogues.config.trigger.vial_miss": "Threw Vial of Revival at Nobody"
 }
