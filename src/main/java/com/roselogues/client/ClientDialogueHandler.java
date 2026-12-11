@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -27,6 +28,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -52,6 +54,7 @@ public class ClientDialogueHandler {
         final VoiceProfile voice;
         final int priority;
         final String text;
+        List<FormattedCharSequence> cachedLines = List.of();
         int charIndex = 0;
         int spokenChars = 0;
         int ticks = 0;
@@ -174,10 +177,13 @@ public class ClientDialogueHandler {
                 : RoseloguesConfig.CLIENT.enableInMultiplayer.get();
     }
 
-    public static String getVisibleWorldText(UUID playerUuid) {
+    public static boolean hasWorldDialogues() {
+        return !worldDialogues.isEmpty();
+    }
+
+    public static List<FormattedCharSequence> getCachedWorldLines(UUID playerUuid) {
         ActiveDialogue d = worldDialogues.get(playerUuid);
-        if (d == null || d.charIndex <= 0) return null;
-        return d.text.substring(0, Math.min(d.charIndex, d.text.length()));
+        return (d != null && d.charIndex > 0) ? d.cachedLines : null;
     }
 
     public static void syncVoiceToServer() {
@@ -207,6 +213,15 @@ public class ClientDialogueHandler {
         worldDialogues.clear();
         voiceCache.clear();
         clientTriggerCooldowns.clear();
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeave(EntityLeaveLevelEvent event) {
+        if (event.getEntity() instanceof Player player) {
+            UUID uuid = player.getUUID();
+            worldDialogues.remove(uuid);
+            voiceCache.remove(uuid);
+        }
     }
 
     @SubscribeEvent
@@ -335,6 +350,8 @@ public class ClientDialogueHandler {
 
                     if (isSelf) {
                         localPlayer.displayClientMessage(Component.literal(text.substring(0, d.charIndex)), true);
+                    } else {
+                        d.cachedLines = mc.font.split(Component.literal(text.substring(0, d.charIndex)), 140);
                     }
 
                     if (cp != ' ' && cp != '.' && cp != ',' && cp != '!' && cp != '?' && cp != '-') {
