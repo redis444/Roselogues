@@ -198,6 +198,12 @@ public class ClientDialogueHandler {
             customPitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
         }
 
+        if (Float.isNaN(customPitch) || Float.isInfinite(customPitch)) {
+            customPitch = 0.0f;
+        } else if (customPitch > 0.0f) {
+            customPitch = Math.max(0.5f, Math.min(1.5f, customPitch));
+        }
+
         VoiceProfile custom = NAMED_VOICES.get(chosen);
         if (custom != null) {
             return customPitch > 0.0f ? new VoiceProfile(custom.sound(), customPitch) : custom;
@@ -231,8 +237,13 @@ public class ClientDialogueHandler {
     }
 
     public static void onBroadcastReceived(String category, String speakerName, UUID speakerUuid, String voiceType, float voicePitch) {
+        if (category == null || speakerName == null || speakerUuid == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (!isDialogueEnabled(mc)) return;
+
+        String safeName = speakerName.replace("§", "").trim();
+        if (safeName.isEmpty()) return;
+        if (safeName.length() > 32) safeName = safeName.substring(0, 32);
 
         if (mc.level != null) {
             Player speaker = mc.level.getPlayerByUUID(speakerUuid);
@@ -261,7 +272,7 @@ public class ClientDialogueHandler {
         }
         if (phrase == null || phrase.isEmpty()) return;
 
-        currentDialogue = new ActiveDialogue(speakerName, speakerUuid, resolveVoice(speakerUuid, voiceType, voicePitch), p, phrase);
+        currentDialogue = new ActiveDialogue(safeName, speakerUuid, resolveVoice(speakerUuid, voiceType, voicePitch), p, phrase);
     }
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
