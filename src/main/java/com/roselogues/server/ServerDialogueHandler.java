@@ -240,6 +240,10 @@ public class ServerDialogueHandler {
         long personalCd = RoseloguesConfig.COMMON.getCooldownMs(key);
         if (!isOffCooldown(sender, key, personalCd)) return;
 
+        boolean isReply = key.startsWith("reply_");
+        long globalReplyCd = RoseloguesConfig.COMMON.globalReplyCooldownMs.get();
+        if (isReply && !isOffCooldown(sender, "global_reply", globalReplyCd)) return;
+
         double chance = RoseloguesConfig.COMMON.getChance(key);
         if (chance <= 0.0 || (chance < 1.0 && ThreadLocalRandom.current().nextDouble() >= chance)) return;
 
@@ -253,6 +257,9 @@ public class ServerDialogueHandler {
         if (!isCritical && !isOffCooldown(sender, globalChannel, globalCd)) return;
 
         commitCooldown(sender, key, personalCd);
+        if (isReply) {
+            commitCooldown(sender, "global_reply", globalReplyCd);
+        }
         if (!isCritical) {
             commitCooldown(sender, globalChannel, globalCd);
         }
@@ -690,7 +697,9 @@ public class ServerDialogueHandler {
         if (attackerPlayer != null && !attackerPlayer.isCreative() && attackerPlayer.isAlive() && event.getAmount() >= 1.0f) {
             if (attackerPlayer.getUUID().equals(target.getUUID())) return;
             if (isFriendlyFire) {
-                tryTriggerDialogue(attackerPlayer, "friendly_fire_attack");
+                double radius = RoseloguesConfig.COMMON.hearRadius.get();
+                scheduleDelayedDialogue(attackerPlayer.getServer(), attackerPlayer.serverLevel(),
+                        attackerPlayer.getUUID(), target.getUUID(), "friendly_fire_attack", radius * radius);
                 return;
             }
             if (event.getAmount() < 2.0f) return;
