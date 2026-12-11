@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.api.distmarker.Dist;
@@ -19,6 +20,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
+import java.awt.Color;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Locale;
@@ -34,12 +36,14 @@ public class ClientConfigPreview {
     private static final boolean CONFIGURED_LOADED = ModList.get().isLoaded("configured");
     private static final UUID FALLBACK_UUID = UUID.randomUUID();
     private static final String RU_PREVIEW_LABEL = "\u041f\u0440\u043e\u0441\u043b\u0443\u0448\u0430\u0442\u044c \u0433\u043e\u043b\u043e\u0441";
+    private static final String RU_COLOR_LABEL = "\u0426\u0432\u0435\u0442: ";
 
     private static boolean reflectionChecked = false;
     private static Class<?> configScreenClass = null;
     private static Class<?> configItemClass = null;
     private static Field valueHolderField = null;
     private static Method holderGetMethod = null;
+    private static Method holderSetMethod = null;
     private static Field specValueField = null;
 
     private static void ensureReflection() {
@@ -61,6 +65,12 @@ public class ClientConfigPreview {
                 }
             }
             holderGetMethod = iConfigValueClass.getMethod("get");
+            for (Method m : iConfigValueClass.getMethods()) {
+                if (m.getName().equals("set") && m.getParameterCount() == 1) {
+                    holderSetMethod = m;
+                    break;
+                }
+            }
 
             Class<?> forgeValueClass = Class.forName("com.mrcrayfish.configured.impl.forge.ForgeValue");
             for (Field f : forgeValueClass.getDeclaredFields()) {
@@ -71,6 +81,12 @@ public class ClientConfigPreview {
                 }
             }
         } catch (Exception ignored) {}
+    }
+
+    private static Component buildColorButtonLabel(boolean isRu, int rgb) {
+        String prefix = isRu ? RU_COLOR_LABEL : "Color: ";
+        return Component.literal(prefix)
+                .append(Component.literal("\u25a0").withStyle(Style.EMPTY.withColor(rgb)));
     }
 
     @SubscribeEvent
@@ -85,12 +101,50 @@ public class ClientConfigPreview {
         Minecraft mc = Minecraft.getInstance();
         String langCode = mc.getLanguageManager().getSelected();
         boolean isRu = langCode != null && langCode.equalsIgnoreCase("ru_ru");
-        Component label = Component.literal(isRu ? RU_PREVIEW_LABEL : "Voice Preview");
 
-        int btnWidth = isRu ? 116 : 96;
-        event.addListener(Button.builder(label, btn -> triggerPreview(screen))
-                .bounds(screen.width - btnWidth - 8, 6, btnWidth, 20)
+        int voiceBtnWidth = isRu ? 116 : 96;
+        int voiceBtnX = screen.width - voiceBtnWidth - 8;
+        event.addListener(Button.builder(Component.literal(isRu ? RU_PREVIEW_LABEL : "Voice Preview"), btn -> triggerPreview(screen))
+                .bounds(voiceBtnX, 6, voiceBtnWidth, 20)
                 .build());
+
+        int colorBtnWidth = isRu ? 64 : 68;
+        int colorBtnX = voiceBtnX - colorBtnWidth - 4;
+        event.addListener(Button.builder(buildColorButtonLabel(isRu, RoseloguesConfig.CLIENT.getSubtitleRgb()), btn -> {
+                    int rgb = randomizeColor(screen);
+                    btn.setMessage(buildColorButtonLabel(isRu, rgb));
+                })
+                .bounds(colorBtnX, 6, colorBtnWidth, 20)
+                .build());
+    }
+    private static int randomizeColor(Screen screen) {
+        float hue = ThreadLocalRandom.current().nextFloat();
+        float sat = 0.45f + ThreadLocalRandom.current().nextFloat() * 0.50f;
+        float bri = 0.88f + ThreadLocalRandom.current().nextFloat() * 0.12f;
+        int rgb = Color.HSBtoRGB(hue, sat, bri) & 0xFFFFFF;
+        String hex = String.format(Locale.ROOT, "#%06X", rgb);
+
+        RoseloguesConfig.CLIENT.subtitleColor.set(hex);
+        RoseloguesConfig.CLIENT_SPEC.save();
+
+        if (configItemClass != null && valueHolderField != null && holderSetMethod != null && specValueField != null) {
+            try {
+                for (GuiEventListener child : screen.children()) {
+                    if (child instanceof ContainerEventHandler listHandler) {
+                        for (GuiEventListener item : listHandler.children()) {
+                            if (!configItemClass.isInstance(item)) continue;
+                            Object holder = valueHolderField.get(item);
+                            if (holder == null || !specValueField.getDeclaringClass().isInstance(holder)) continue;
+                            Object specVal = specValueField.get(holder);
+                            if (specVal == RoseloguesConfig.CLIENT.subtitleColor) {
+                                holderSetMethod.invoke(holder, hex);
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        return rgb;
     }
 
     private static void triggerPreview(Screen screen) {
