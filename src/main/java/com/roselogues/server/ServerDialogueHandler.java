@@ -50,6 +50,10 @@ import java.util.concurrent.ThreadLocalRandom;
 @Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID)
 public class ServerDialogueHandler {
 
+    private record VoiceData(String voiceType, float voicePitch) {}
+
+    private static final VoiceData DEFAULT_VOICE = new VoiceData("auto", 0.0f);
+    private static final Map<UUID, VoiceData> playerVoices = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Long>> playerCooldowns = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, String> weatherStateByDim = new ConcurrentHashMap<>();
 
@@ -84,6 +88,10 @@ public class ServerDialogueHandler {
             "minecraft:ender_dragon", "minecraft:wither",
             "minecraft:warden", "minecraft:elder_guardian"
     );
+
+    public static void updatePlayerVoice(UUID uuid, String voiceType, float voicePitch) {
+        playerVoices.put(uuid, new VoiceData(voiceType != null ? voiceType : "auto", voicePitch));
+    }
     private static boolean hasUnopenedLootTable(RandomizableContainerBlockEntity container) {
         if (!lootFieldChecked) {
             lootFieldChecked = true;
@@ -100,6 +108,7 @@ public class ServerDialogueHandler {
     }
 
     public static boolean canTrigger(Player player, String category, long cooldownMs) {
+        if (cooldownMs <= 0) return true;
         Map<String, Long> map = playerCooldowns.computeIfAbsent(player.getUUID(), k -> new ConcurrentHashMap<>());
         long now = System.currentTimeMillis();
         Long until = map.get(category);
@@ -134,8 +143,11 @@ public class ServerDialogueHandler {
 
         double radius = RoseloguesConfig.COMMON.hearRadius.get();
         double radiusSq = radius * radius;
+        VoiceData voice = playerVoices.getOrDefault(sender.getUUID(), DEFAULT_VOICE);
 
-        ServerBroadcastPacket packet = new ServerBroadcastPacket(key, sender.getName().getString(), sender.getUUID());
+        ServerBroadcastPacket packet = new ServerBroadcastPacket(
+                key, sender.getName().getString(), sender.getUUID(), voice.voiceType, voice.voicePitch
+        );
         for (ServerPlayer p : players) {
             if (Math.abs(p.getX() - sender.getX()) > radius || Math.abs(p.getZ() - sender.getZ()) > radius) continue;
             if (radiusSq >= p.distanceToSqr(sender)) {
@@ -180,6 +192,100 @@ public class ServerDialogueHandler {
             }
         }
         return false;
+    }
+    @SubscribeEvent
+    public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
+        ItemStack item = event.getItem();
+        if (!item.isEdible()) return;
+
+        if (isBadFood(item)) {
+            if (canTriggerEvent(player, "eat_bad")) broadcastDialogue(player, "eat_bad");
+        } else if (canTriggerEvent(player, "eat")) {
+            broadcastDialogue(player, "eat");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onItemBroken(PlayerDestroyItemEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
+            if (event.getOriginal().isDamageableItem() && canTriggerEvent(player, "item_broken")) {
+                broadcastDialogue(player, "item_broken");
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockBroken(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
+        var state = event.getState();
+        if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE) || state.is(Blocks.ANCIENT_DEBRIS)) {
+            if (canTriggerEvent(player, "rare_ore")) broadcastDialogue(player, "rare_ore");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
+        BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
+        if (be instanceof RandomizableContainerBlockEntity container && hasUnopenedLootTable(container)) {
+            if (canTriggerEvent(player, "loot_chest")) broadcastDialogue(player, "loot_chest");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onItemFished(ItemFishedEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative() && !player.isSpectator()) {
+            if (!event.getDrops().isEmpty() && canTriggerEvent(player, "fishing")) {
+                broadcastDialogue(player, "fishing");
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onAnimalTame(AnimalTameEvent event) {
+        if (event.getTamer() instanceof ServerPlayer player && !player.isCreative()) {
+            if (canTriggerEvent(player, "tame")) broadcastDialogue(player, "tame");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
+        ResourceLocation toDim = event.getTo().location();
+        if (toDim.equals(Level.NETHER.location())) {
+            if (canTriggerEvent(player, "dimension_nether")) broadcastDialogue(player, "dimension_nether");
+        } else if (toDim.equals(Level.END.location())) {
+            if (canTriggerEvent(player, "dimension_end")) broadcastDialogue(player, "dimension_end");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        Vec3 pos = event.getExplosion().getPosition();
+        for (ServerPlayer p : level.players()) {
+            if (!p.isCreative() && !p.isSpectator() && 196.0 >= p.distanceToSqr(pos) && canTriggerEvent(p, "explosion")) {
+                broadcastDialogue(p, "explosion");
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        if (!level.dimension().equals(Level.OVERWORLD) || level.getGameTime() % 100 != 0) return;
+
+        String state = level.isThundering() ? "thunder" : (level.isRaining() ? "rain" : "clear");
+        String prev = weatherStateByDim.put(level.dimension().location(), state);
+        if (prev == null || prev.equals(state) || state.equals("clear")) return;
+
+        String key = state.equals("thunder") ? "weather_thunder" : "weather_rain";
+        for (ServerPlayer p : level.players()) {
+            if (!p.isCreative() && !p.isSpectator() && level.canSeeSky(p.blockPosition()) && canTriggerEvent(p, key)) {
+                broadcastDialogue(p, key);
+            }
+        }
     }
     @SubscribeEvent
     public static void onTotemUsed(LivingUseTotemEvent event) {
@@ -228,6 +334,7 @@ public class ServerDialogueHandler {
                 broadcastDialogue(player, "hurt");
             }
         }
+
         if (source.getEntity() instanceof ServerPlayer attacker && !attacker.isCreative() && event.getAmount() >= 2.0f) {
             double distSq = attacker.distanceToSqr(target);
             boolean isRanged = dmgType.equals("arrow") || dmgType.equals("trident") || source.getDirectEntity() != attacker;
@@ -272,6 +379,8 @@ public class ServerDialogueHandler {
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        playerCooldowns.remove(event.getEntity().getUUID());
+        UUID uuid = event.getEntity().getUUID();
+        playerCooldowns.remove(uuid);
+        playerVoices.remove(uuid);
     }
 }
