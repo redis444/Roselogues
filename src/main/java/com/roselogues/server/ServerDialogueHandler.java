@@ -233,8 +233,9 @@ public class ServerDialogueHandler {
     }
 
     public static void tryTriggerDialogue(ServerPlayer sender, String key) {
-        if (sender == null || !sender.isAlive() || sender.isDeadOrDying()
-                || sender.isCreative() || sender.isSpectator() || sender.isUnderWater()) return;
+        if (sender == null || sender.isCreative() || sender.isSpectator() || sender.isUnderWater()) return;
+        boolean isTotem = "totem_used".equals(key) || "totem_last".equals(key);
+        if (!isTotem && (!sender.isAlive() || sender.isDeadOrDying())) return;
 
         long personalCd = RoseloguesConfig.COMMON.getCooldownMs(key);
         if (!isOffCooldown(sender, key, personalCd)) return;
@@ -315,11 +316,7 @@ public class ServerDialogueHandler {
 
         if ("hunger".equals(key) && player.getFoodData().getFoodLevel() > 6) return;
         if ("warden_darkness".equals(key) && !player.hasEffect(MobEffects.DARKNESS)) return;
-        if ("poison".equals(key)) {
-            if (!player.hasEffect(MobEffects.POISON) && !player.hasEffect(MobEffects.WITHER)) return;
-            tryTriggerHelpOrSelf(player, "poison");
-            return;
-        }
+        if ("poison".equals(key) && !player.hasEffect(MobEffects.POISON) && !player.hasEffect(MobEffects.WITHER)) return;
         if ("stuck".equals(key)) {
             BlockState state = player.level().getBlockState(player.blockPosition());
             if (!state.is(Blocks.COBWEB) && !state.is(Blocks.SWEET_BERRY_BUSH)) return;
@@ -678,9 +675,9 @@ public class ServerDialogueHandler {
                     } else if ((dmgType.equals("fall") || dmgType.equals("stalagmite") || dmgType.equals("flyIntoWall")) && event.getAmount() >= 3.0f) {
                         tryTriggerDialogue(player, "fall");
                     } else if (dmgType.equals("inFire") || dmgType.equals("onFire") || dmgType.equals("lava") || dmgType.equals("hotFloor")) {
-                        tryTriggerHelpOrSelf(player, "fire");
+                        tryTriggerDialogue(player, "fire");
                     } else if (dmgType.equals("drown") || dmgType.equals("inWall")) {
-                        tryTriggerHelpOrSelf(player, "drown");
+                        tryTriggerDialogue(player, "drown");
                     } else if ((dmgType.equals("magic") || dmgType.equals("indirectMagic") || dmgType.equals("wither") || dmgType.equals("thorns")) && event.getAmount() >= 2.0f) {
                         tryTriggerDialogue(player, "magic");
                     } else if ((source.getEntity() != null || dmgType.equals("arrow") || dmgType.equals("trident") || dmgType.equals("fireball") || dmgType.equals("mob_projectile")) && event.getAmount() >= 2.0f) {
