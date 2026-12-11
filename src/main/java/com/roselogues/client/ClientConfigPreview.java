@@ -112,7 +112,10 @@ public class ClientConfigPreview {
 
         Screen screen = event.getScreen();
         if (configScreenClass == null || !configScreenClass.isInstance(screen)) return;
-        if (!screen.getTitle().getString().toLowerCase(Locale.ROOT).contains("roselogues")) return;
+
+        String titleLower = screen.getTitle().getString().toLowerCase(Locale.ROOT);
+        if (!titleLower.contains("roselogues")) return;
+        if (!titleLower.contains("audio") || !titleLower.contains("display")) return;
 
         Minecraft mc = Minecraft.getInstance();
         String langCode = mc.getLanguageManager().getSelected();
