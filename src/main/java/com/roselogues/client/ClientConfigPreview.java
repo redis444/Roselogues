@@ -4,6 +4,7 @@ import com.roselogues.RoseloguesMod;
 import com.roselogues.config.RoseloguesConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
@@ -31,35 +32,38 @@ public class ClientConfigPreview {
 
     private static boolean reflectionChecked = false;
     private static Class<?> configScreenClass = null;
-    private static Field activeFolderField = null;
-    private static Method getEntriesMethod = null;
-    private static Method getValueMethod = null;
-    private static Method getNameMethod = null;
+    private static Method childrenMethod = null;
+    private static Field holderField = null;
+    private static Method holderGetMethod = null;
+    private static Field forgeValueField = null;
 
     private static void ensureReflection() {
         if (reflectionChecked) return;
         reflectionChecked = true;
         try {
             configScreenClass = Class.forName("com.mrcrayfish.configured.client.screen.ConfigScreen");
-            for (Field f : configScreenClass.getDeclaredFields()) {
-                if (f.getType().getName().endsWith("FolderEntry")) {
+            Class<?> listClass = Class.forName("com.mrcrayfish.configured.client.screen.ListMenuScreen$EntryList");
+            childrenMethod = listClass.getMethod("children");
+
+            Class<?> configItemClass = Class.forName("com.mrcrayfish.configured.client.screen.ConfigScreen$ConfigItem");
+            holderField = configItemClass.getDeclaredField("holder");
+            holderField.setAccessible(true);
+
+            Class<?> holderClass = holderField.getType();
+            holderGetMethod = holderClass.getMethod("get");
+
+            Class<?> forgeHolderClass = Class.forName("com.mrcrayfish.configured.impl.forge.ForgeValue");
+            for (Field f : forgeHolderClass.getDeclaredFields()) {
+                if (f.getType().getName().contains("ConfigValue")) {
                     f.setAccessible(true);
-                    activeFolderField = f;
+                    forgeValueField = f;
                     break;
                 }
             }
-            if (activeFolderField != null) {
-                getEntriesMethod = activeFolderField.getType().getMethod("getEntries");
-            }
-            Class<?> valueEntryClass = Class.forName("com.mrcrayfish.configured.api.ValueEntry");
-            getValueMethod = valueEntryClass.getMethod("getValue");
-            Class<?> entryClass = Class.forName("com.mrcrayfish.configured.api.IConfigEntry");
-            getNameMethod = entryClass.getMethod("getEntryName");
         } catch (Exception ignored) {
             configScreenClass = null;
         }
     }
-
     @SubscribeEvent
     public static void onScreenInit(ScreenEvent.Init.Post event) {
         if (!CONFIGURED_LOADED) return;
@@ -87,24 +91,33 @@ public class ClientConfigPreview {
         int typingSpeed = RoseloguesConfig.CLIENT.typingSpeedTicks.get();
         int everyN = RoseloguesConfig.CLIENT.soundEveryNChars.get();
 
-        if (activeFolderField != null && getEntriesMethod != null && getValueMethod != null && getNameMethod != null) {
+        if (childrenMethod != null && holderField != null && holderGetMethod != null && forgeValueField != null) {
             try {
-                Object folder = activeFolderField.get(screen);
-                if (folder != null && getEntriesMethod.invoke(folder) instanceof Collection<?> entries) {
-                    for (Object entry : entries) {
-                        if (entry == null) continue;
-                        Object nameObj = getNameMethod.invoke(entry);
-                        if (!(nameObj instanceof String name)) continue;
-                        Object val = getValueMethod.invoke(entry);
-                        if (val == null) continue;
+                for (GuiEventListener child : screen.children()) {
+                    if (child.getClass().getName().endsWith("EntryList")
+                            && childrenMethod.invoke(child) instanceof Collection<?> items) {
+                        for (Object item : items) {
+                            if (item == null || !holderField.getDeclaringClass().isInstance(item)) continue;
+                            Object holder = holderField.get(item);
+                            if (holder == null || !forgeValueField.getDeclaringClass().isInstance(holder)) continue;
 
-                        switch (name) {
-                            case "voiceType" -> voiceType = val.toString();
-                            case "voicePitch" -> { if (val instanceof Number n) voicePitch = n.floatValue(); }
-                            case "voiceVolume" -> { if (val instanceof Number n) voiceVol = n.floatValue(); }
-                            case "typingSpeedTicks" -> { if (val instanceof Number n) typingSpeed = n.intValue(); }
-                            case "soundEveryNChars" -> { if (val instanceof Number n) everyN = n.intValue(); }
+                            Object specVal = forgeValueField.get(holder);
+                            Object liveVal = holderGetMethod.invoke(holder);
+                            if (liveVal == null) continue;
+
+                            if (specVal == RoseloguesConfig.CLIENT.voiceType) {
+                                voiceType = liveVal.toString();
+                            } else if (specVal == RoseloguesConfig.CLIENT.voicePitch && liveVal instanceof Number n) {
+                                voicePitch = n.floatValue();
+                            } else if (specVal == RoseloguesConfig.CLIENT.voiceVolume && liveVal instanceof Number n) {
+                                voiceVol = n.floatValue();
+                            } else if (specVal == RoseloguesConfig.CLIENT.typingSpeedTicks && liveVal instanceof Number n) {
+                                typingSpeed = n.intValue();
+                            } else if (specVal == RoseloguesConfig.CLIENT.soundEveryNChars && liveVal instanceof Number n) {
+                                everyN = n.intValue();
+                            }
                         }
+                        break;
                     }
                 }
             } catch (Exception ignored) {}
