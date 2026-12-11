@@ -32,13 +32,31 @@ import java.util.UUID;
 public class WorldDialogueRenderer {
 
     private record ScreenPos(float x, float y) {}
+    private record LosCacheEntry(boolean visible, long expiresAtMs) {}
 
     private static final Map<UUID, ScreenPos> projectedPositions = new HashMap<>();
+    private static final Map<UUID, LosCacheEntry> losCache = new HashMap<>();
     private static final Vector4f tempVec = new Vector4f();
     private static final Matrix4f combinedMatrix = new Matrix4f();
 
     private static Field toolHighlightTimerField = null;
     private static boolean toolTimerChecked = false;
+
+    public static void clearCache() {
+        projectedPositions.clear();
+        losCache.clear();
+    }
+
+    private static boolean checkLineOfSightCached(Player viewer, Player target, long nowMs) {
+        UUID targetUuid = target.getUUID();
+        LosCacheEntry cached = losCache.get(targetUuid);
+        if (cached != null && nowMs < cached.expiresAtMs) {
+            return cached.visible;
+        }
+        boolean visible = viewer.hasLineOfSight(target);
+        losCache.put(targetUuid, new LosCacheEntry(visible, nowMs + 150L));
+        return visible;
+    }
 
     private static boolean isItemNameVisible(Minecraft mc) {
         if (!toolTimerChecked) {
@@ -77,7 +95,10 @@ public class WorldDialogueRenderer {
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         projectedPositions.clear();
-        if (!ClientDialogueHandler.hasWorldDialogues() || !RoseloguesConfig.CLIENT.enableWorldSubtitles.get()) return;
+        if (!ClientDialogueHandler.hasWorldDialogues() || !RoseloguesConfig.CLIENT.enableWorldSubtitles.get()) {
+            if (!losCache.isEmpty()) losCache.clear();
+            return;
+        }
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -94,12 +115,13 @@ public class WorldDialogueRenderer {
         double maxDist = RoseloguesConfig.CLIENT.worldSubtitleDistance.get();
         double maxDistSq = maxDist * maxDist;
         double heightMult = RoseloguesConfig.CLIENT.worldSubtitleHeight.get();
+        long nowMs = System.currentTimeMillis();
 
         for (Player player : mc.level.players()) {
             if (player == mc.player) continue;
             if (ClientDialogueHandler.getCachedWorldLines(player.getUUID(), mc) == null) continue;
             if (player.distanceToSqr(mc.player) > maxDistSq) continue;
-            if (!mc.player.hasLineOfSight(player)) continue;
+            if (!checkLineOfSightCached(mc.player, player, nowMs)) continue;
 
             double px = player.xo + (player.getX() - player.xo) * partialTick - camPos.x;
             double py = player.yo + (player.getY() - player.yo) * partialTick + player.getBbHeight() * heightMult - camPos.y;
