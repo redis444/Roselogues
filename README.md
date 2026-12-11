@@ -30,11 +30,11 @@
 
 ## Mod Integrations & Compatibility
 
-* **Configured:** Full graphical in-game editing for all phrases, chances, cooldowns, and voice settings.
-* **Catalogue:** Native mod icon and metadata support.
-* **Cold Sweat:** Reacts dynamically to body core freezing, overheating, warming up, and cooling down.
-* **Thirst Was Reclaimed:** Reacts to low thirst, drinking from canteens or bottles, and crouching with empty hands to drink water directly from water sources.
-* **Inventory Totem:** Fully compatible with Totem of Undying triggers activated directly from the player's inventory.
+* **Configured** *(by MrCrayfish)*: Full graphical in-game editing for all phrases, chances, cooldowns, and voice settings.
+* **Catalogue** *(by MrCrayfish)*: Native mod icon and metadata support.
+* **Cold Sweat** *(by Mikul)*: Reacts dynamically to body core freezing, overheating, warming up, and cooling down.
+* **Thirst Was Reclaimed** *(by mlus)*: Reacts to low thirst, drinking from canteens or bottles, and crouching with empty hands to drink water directly from water sources.
+* **Inventory Totem** *(by Serilum)*: Fully compatible with Totem of Undying triggers activated directly from the player's inventory.
 
 ---
 
@@ -56,4 +56,4 @@ All settings are split cleanly into two files inside your `config/` folder and c
 
 1. Install **Minecraft Forge 1.20.1** (`47.4.0+`).
 2. Drop `roselogues-1.0.0.jar` into your `mods/` folder (required on both client and server for multiplayer).
-3. Licensed under the **MIT License**.
+3. Created by **1accpermonth**. Licensed under the **MIT License**.
