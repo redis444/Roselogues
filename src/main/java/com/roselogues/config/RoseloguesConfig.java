@@ -1,6 +1,7 @@
 package com.roselogues.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModList;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -417,9 +418,13 @@ public class RoseloguesConfig {
             subtitleColor = builder
                     .comment("Dialogue subtitle text color in HEX format (e.g., #FFFFFF, #FFAA00, #55FFFF).")
                     .define("subtitleColor", "#FFFFFF", obj -> obj instanceof String s && isValidHex(s));
-            textAnimation = builder
-                    .comment("Text animation effect when TextAnimator mod is installed: NONE, WAVE, SHAKE, WIGGLE, BOUNCE, RAINBOW, GLITCH, NEON, SWING, or TURBULENCE.")
-                    .defineEnum("textAnimation", TextAnimationType.NONE);
+            if (ModList.get().isLoaded("textanimator")) {
+                textAnimation = builder
+                        .comment("Text animation effect when TextAnimator mod is installed: NONE, WAVE, SHAKE, WIGGLE, BOUNCE, RAINBOW, GLITCH, NEON, SWING, or TURBULENCE.")
+                        .defineEnum("textAnimation", TextAnimationType.NONE);
+            } else {
+                textAnimation = null;
+            }
             enableWorldSubtitles = builder
                     .comment("Show 2D dialogue subtitles over other players in multiplayer.")
                     .define("enableWorldSubtitles", true);
