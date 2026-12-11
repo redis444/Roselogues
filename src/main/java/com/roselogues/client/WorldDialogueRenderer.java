@@ -2,64 +2,116 @@ package com.roselogues.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.roselogues.RoseloguesMod;
+import com.roselogues.config.RoseloguesConfig;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
 public class WorldDialogueRenderer {
 
+    private record ScreenPos(float x, float y) {}
+
+    private static final Map<UUID, ScreenPos> projectedPositions = new HashMap<>();
+    private static final Vector4f tempVec = new Vector4f();
+    private static final Matrix4f combinedMatrix = new Matrix4f();
+
     @SubscribeEvent
-    public static void onRenderPlayerPost(RenderLivingEvent.Post<?, ?> event) {
-        if (!ClientDialogueHandler.hasWorldDialogues()) return;
-        if (!(event.getEntity() instanceof Player player)) return;
+    public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        projectedPositions.clear();
+        if (!ClientDialogueHandler.hasWorldDialogues() || !RoseloguesConfig.CLIENT.enableWorldSubtitles.get()) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || player == mc.player) return;
+        if (mc.level == null || mc.player == null) return;
 
-        List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(player.getUUID(), mc);
-        if (lines == null || lines.isEmpty()) return;
-
-        if (player.distanceToSqr(mc.player) > 256.0) return;
+        Camera camera = event.getCamera();
+        Vec3 camPos = camera.getPosition();
+        float partialTick = event.getPartialTick();
 
         PoseStack poseStack = event.getPoseStack();
-        MultiBufferSource buffer = event.getMultiBufferSource();
-        int packedLight = event.getPackedLight();
-        Font font = mc.font;
+        combinedMatrix.set(event.getProjectionMatrix()).mul(poseStack.last().pose());
 
-        poseStack.pushPose();
-        poseStack.translate(0.0, player.getBbHeight() * 0.55, 0.0);
-        poseStack.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-        poseStack.scale(-0.022f, -0.022f, 0.022f);
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
+        double maxDist = RoseloguesConfig.CLIENT.worldSubtitleDistance.get();
+        double maxDistSq = maxDist * maxDist;
+        double heightMult = RoseloguesConfig.CLIENT.worldSubtitleHeight.get();
 
-        int lineCount = Math.min(lines.size(), 3);
-        float startY = -((lineCount - 1) * 5.0f);
+        for (Player player : mc.level.players()) {
+            if (player == mc.player) continue;
+            if (ClientDialogueHandler.getCachedWorldLines(player.getUUID(), mc) == null) continue;
+            if (player.distanceToSqr(mc.player) > maxDistSq) continue;
+            if (!mc.player.hasLineOfSight(player)) continue;
 
-        for (int i = 0; i < lineCount; i++) {
-            FormattedCharSequence line = lines.get(i);
-            float xOffset = -font.width(line) / 2.0f;
-            font.drawInBatch(
-                    line,
-                    xOffset,
-                    startY + i * 10.0f,
-                    0xFFFFFFFF,
-                    true,
-                    poseStack.last().pose(),
-                    buffer,
-                    Font.DisplayMode.NORMAL,
-                    0,
-                    packedLight
-            );
+            double px = player.xo + (player.getX() - player.xo) * partialTick - camPos.x;
+            double py = player.yo + (player.getY() - player.yo) * partialTick + player.getBbHeight() * heightMult - camPos.y;
+            double pz = player.zo + (player.getZ() - player.zo) * partialTick - camPos.z;
+
+            tempVec.set((float) px, (float) py, (float) pz, 1.0f);
+            tempVec.mul(combinedMatrix);
+
+            if (tempVec.w <= 0.05f) continue;
+
+            float ndcX = tempVec.x / tempVec.w;
+            float ndcY = tempVec.y / tempVec.w;
+
+            if (ndcX < -1.2f || ndcX > 1.2f || ndcY < -1.2f || ndcY > 1.2f) continue;
+
+            float sx = (ndcX * 0.5f + 0.5f) * screenWidth;
+            float sy = (0.5f - ndcY * 0.5f) * screenHeight;
+            projectedPositions.put(player.getUUID(), new ScreenPos(sx, sy));
         }
+    }
 
-        poseStack.popPose();
+    @SubscribeEvent
+    public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
+        if (projectedPositions.isEmpty() || event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
+
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+
+        GuiGraphics guiGraphics = event.getGuiGraphics();
+        PoseStack poseStack = guiGraphics.pose();
+        Font font = mc.font;
+        float scale = RoseloguesConfig.CLIENT.worldSubtitleScale.get().floatValue();
+
+        for (Map.Entry<UUID, ScreenPos> entry : projectedPositions.entrySet()) {
+            List<FormattedCharSequence> lines = ClientDialogueHandler.getCachedWorldLines(entry.getKey(), mc);
+            if (lines == null || lines.isEmpty()) continue;
+
+            ScreenPos pos = entry.getValue();
+            int lineCount = Math.min(lines.size(), 3);
+            int startY = -((lineCount - 1) * 5);
+
+            poseStack.pushPose();
+            poseStack.translate(pos.x, pos.y, 0.0f);
+            if (scale != 1.0f) {
+                poseStack.scale(scale, scale, 1.0f);
+            }
+
+            for (int i = 0; i < lineCount; i++) {
+                guiGraphics.drawCenteredString(font, lines.get(i), 0, startY + i * 10, 0xFFFFFF);
+            }
+
+            poseStack.popPose();
+        }
     }
 }
