@@ -39,6 +39,45 @@ public class RoseloguesConfig {
             Map.entry("weather_thunder", 0.50)
     );
 
+    private static final Map<String, Integer> DEFAULT_COOLDOWNS_MS = Map.ofEntries(
+            Map.entry("hand", 15000),
+            Map.entry("hunger", 180000),
+            Map.entry("eat", 45000),
+            Map.entry("eat_bad", 30000),
+            Map.entry("drink", 45000),
+            Map.entry("thirst", 180000),
+            Map.entry("hurt", 20000),
+            Map.entry("fall", 30000),
+            Map.entry("fire", 35000),
+            Map.entry("drown", 35000),
+            Map.entry("explosion", 30000),
+            Map.entry("magic", 35000),
+            Map.entry("low_hp", 90000),
+            Map.entry("attack", 30000),
+            Map.entry("sniper_hit", 45000),
+            Map.entry("victory", 60000),
+            Map.entry("boss_kill", 60000),
+            Map.entry("totem_used", 1500),
+            Map.entry("totem_last", 1500),
+            Map.entry("item_broken", 30000),
+            Map.entry("darkness", 240000),
+            Map.entry("warden_darkness", 120000),
+            Map.entry("poison", 100000),
+            Map.entry("freeze", 120000),
+            Map.entry("warm_up", 120000),
+            Map.entry("heat", 120000),
+            Map.entry("cool_down", 120000),
+            Map.entry("weather_rain", 240000),
+            Map.entry("weather_thunder", 240000),
+            Map.entry("stuck", 60000),
+            Map.entry("fishing", 45000),
+            Map.entry("loot_chest", 90000),
+            Map.entry("rare_ore", 120000),
+            Map.entry("tame", 45000),
+            Map.entry("dimension_nether", 240000),
+            Map.entry("dimension_end", 240000)
+    );
+
     static {
         ForgeConfigSpec.Builder commonBuilder = new ForgeConfigSpec.Builder();
         COMMON = new Common(commonBuilder);
@@ -48,13 +87,12 @@ public class RoseloguesConfig {
         CLIENT = new Client(clientBuilder);
         CLIENT_SPEC = clientBuilder.build();
     }
-
     public static class Common {
         public final ForgeConfigSpec.DoubleValue hearRadius;
         public final ForgeConfigSpec.IntValue globalCombatCooldownMs;
         public final ForgeConfigSpec.IntValue globalPeaceCooldownMs;
-        public final ForgeConfigSpec.IntValue totemCooldownMs;
         public final Map<String, ForgeConfigSpec.DoubleValue> triggerChances = new HashMap<>();
+        public final Map<String, ForgeConfigSpec.IntValue> triggerCooldowns = new HashMap<>();
 
         public Common(ForgeConfigSpec.Builder builder) {
             builder.push("general");
@@ -67,9 +105,6 @@ public class RoseloguesConfig {
             globalPeaceCooldownMs = builder
                     .comment("Global anti-spam cooldown (in milliseconds) between peaceful dialogues.")
                     .defineInRange("globalPeaceCooldownMs", 9000, 0, 120000);
-            totemCooldownMs = builder
-                    .comment("Cooldown (in milliseconds) between Totem of Undying dialogues.")
-                    .defineInRange("totemCooldownMs", 3000, 0, 120000);
             builder.pop();
 
             builder.push("trigger_chances");
@@ -78,13 +113,28 @@ public class RoseloguesConfig {
                 triggerChances.put(key, builder.defineInRange(key, defChance, 0.0, 1.0));
             }
             builder.pop();
+
+            builder.push("trigger_cooldowns");
+            for (String key : ALL_TRIGGERS) {
+                int defCd = DEFAULT_COOLDOWNS_MS.getOrDefault(key, 30000);
+                triggerCooldowns.put(key, builder
+                        .comment("Cooldown in milliseconds for trigger: " + key)
+                        .defineInRange(key, defCd, 0, 600000));
+            }
+            builder.pop();
         }
 
         public double getChance(String key) {
             ForgeConfigSpec.DoubleValue val = triggerChances.get(key);
             return val != null ? val.get() : 1.0;
         }
+
+        public long getCooldownMs(String key) {
+            ForgeConfigSpec.IntValue val = triggerCooldowns.get(key);
+            return val != null ? val.get().longValue() : 30000L;
+        }
     }
+
     public static class Client {
         public final ForgeConfigSpec.BooleanValue enabled;
         public final ForgeConfigSpec.ConfigValue<String> languageMode;
