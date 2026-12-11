@@ -82,7 +82,6 @@ public class ServerDialogueHandler {
     private static final Set<String> CRITICAL_KEYS = Set.of(
             "totem_last", "totem_used", "low_hp"
     );
-
     private static final Set<String> BAD_FOOD_IDS = Set.of(
             "minecraft:rotten_flesh", "minecraft:spider_eye",
             "minecraft:poisonous_potato", "minecraft:pufferfish",
@@ -94,6 +93,7 @@ public class ServerDialogueHandler {
             "minecraft:ender_dragon", "minecraft:wither",
             "minecraft:warden", "minecraft:elder_guardian"
     );
+
     public static void updatePlayerVoice(ServerPlayer sender, String voiceType, float voicePitch) {
         if (sender == null || !canTrigger(sender, "voice_sync", 1000L)) return;
         String cleanType = (voiceType != null) ? voiceType.toLowerCase(Locale.ROOT).trim() : "auto";
@@ -167,7 +167,6 @@ public class ServerDialogueHandler {
             }
         }
     }
-
     public static void handleClientRequest(ServerPlayer player, String key) {
         if (player == null || !ALLOWED_CLIENT_KEYS.contains(key)) return;
         if (player.isCreative() || player.isSpectator() || player.isUnderWater()) return;
@@ -181,6 +180,7 @@ public class ServerDialogueHandler {
             broadcastDialogue(player, key);
         }
     }
+
     private static int countServerTotems(Player player) {
         int total = 0;
         for (int i = 0; player.getInventory().getContainerSize() > i; i++) {
@@ -310,8 +310,8 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onTotemUsed(LivingUseTotemEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
-            int remaining = countServerTotems(player);
-            String key = (remaining == 0) ? "totem_last" : "totem_used";
+            int remainingAfterUse = Math.max(0, countServerTotems(player) - 1);
+            String key = (remainingAfterUse == 0) ? "totem_last" : "totem_used";
             if (canTriggerEvent(player, key)) {
                 broadcastDialogue(player, key);
             }
