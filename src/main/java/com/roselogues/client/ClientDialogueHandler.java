@@ -34,6 +34,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -47,7 +48,6 @@ public class ClientDialogueHandler {
     private record VoiceProfile(SoundEvent sound, float basePitch) {}
 
     private static class ActiveDialogue {
-        final String formattedPrefix;
         final UUID speakerUuid;
         final VoiceProfile voice;
         final int priority;
@@ -57,8 +57,7 @@ public class ClientDialogueHandler {
         int ticks = 0;
         int finishTick = -1;
 
-        ActiveDialogue(String speakerName, UUID speakerUuid, VoiceProfile voice, int priority, String text) {
-            this.formattedPrefix = "§e" + speakerName + "§f: ";
+        ActiveDialogue(UUID speakerUuid, VoiceProfile voice, int priority, String text) {
             this.speakerUuid = speakerUuid;
             this.voice = voice;
             this.priority = priority;
@@ -100,14 +99,14 @@ public class ClientDialogueHandler {
             Map.entry("totem_used", 6), Map.entry("totem_last", 6)
     );
 
-    private static ActiveDialogue currentDialogue = null;
+    private static ActiveDialogue ownDialogue = null;
+    private static final Map<UUID, ActiveDialogue> worldDialogues = new HashMap<>();
     private static boolean wasRightClickDown = false;
     private static long cooldownUntil = 0;
     private static long handBlockUntil = 0;
 
     private static final Map<String, Long> clientTriggerCooldowns = new HashMap<>();
     private static final Map<UUID, VoiceProfile> voiceCache = new HashMap<>();
-    private static final StringBuilder chatBuffer = new StringBuilder(128);
 
     private static int lastThirst = -1;
     private static boolean wasCold = false;
@@ -175,6 +174,12 @@ public class ClientDialogueHandler {
                 : RoseloguesConfig.CLIENT.enableInMultiplayer.get();
     }
 
+    public static String getVisibleWorldText(UUID playerUuid) {
+        ActiveDialogue d = worldDialogues.get(playerUuid);
+        if (d == null || d.charIndex <= 0) return null;
+        return d.text.substring(0, Math.min(d.charIndex, d.text.length()));
+    }
+
     public static void syncVoiceToServer() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.getConnection() != null) {
@@ -189,7 +194,8 @@ public class ClientDialogueHandler {
         lastThirst = -1;
         wasCold = false;
         wasHot = false;
-        currentDialogue = null;
+        ownDialogue = null;
+        worldDialogues.clear();
         voiceCache.clear();
         clientTriggerCooldowns.clear();
         syncVoiceToServer();
@@ -197,7 +203,8 @@ public class ClientDialogueHandler {
 
     @SubscribeEvent
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        currentDialogue = null;
+        ownDialogue = null;
+        worldDialogues.clear();
         voiceCache.clear();
         clientTriggerCooldowns.clear();
     }
@@ -263,29 +270,27 @@ public class ClientDialogueHandler {
         if (!isDialogueEnabled(mc) || mc.player == null || mc.player.isUnderWater()) return;
 
         int p = PRIORITIES.getOrDefault(category, 1);
-        if ((currentDialogue != null && currentDialogue.priority >= p) || (currentDialogue == null && 5 > p && cooldownUntil > System.currentTimeMillis())) {
+        if ((ownDialogue != null && ownDialogue.priority >= p) || (ownDialogue == null && 5 > p && cooldownUntil > System.currentTimeMillis())) {
             return;
         }
         ModNetwork.sendToServer(new ClientSayPacket(category));
         cooldownUntil = System.currentTimeMillis() + 5000L;
     }
 
-    public static void onBroadcastReceived(String category, String speakerName, UUID speakerUuid, String voiceType, float voicePitch) {
-        if (category == null || speakerName == null || speakerUuid == null) return;
+    public static void onBroadcastReceived(String category, UUID speakerUuid, String voiceType, float voicePitch, int phraseIndex) {
+        if (category == null || speakerUuid == null) return;
         Minecraft mc = Minecraft.getInstance();
-        if (!isDialogueEnabled(mc)) return;
+        if (!isDialogueEnabled(mc) || mc.player == null) return;
 
-        String safeName = speakerName.replace("§", "").trim();
-        if (safeName.isEmpty()) return;
-        if (safeName.length() > 32) safeName = safeName.substring(0, 32);
-
+        boolean isSelf = mc.player.getUUID().equals(speakerUuid);
         if (mc.level != null) {
             Player speaker = mc.level.getPlayerByUUID(speakerUuid);
             if (speaker != null && speaker.isUnderWater()) return;
         }
 
         int p = PRIORITIES.getOrDefault(category, 1);
-        if (currentDialogue != null && (p >= 5 ? currentDialogue.priority > p : currentDialogue.priority >= p)) {
+        ActiveDialogue existing = isSelf ? ownDialogue : worldDialogues.get(speakerUuid);
+        if (existing != null && (p >= 5 ? existing.priority > p : existing.priority >= p)) {
             return;
         }
 
@@ -300,21 +305,68 @@ public class ClientDialogueHandler {
             lang = (langCode != null && langCode.equalsIgnoreCase("ru_ru")) ? "ru" : "en";
         }
 
-        String phrase = PhraseManager.pickPhrase(lang, category);
+        String phrase = PhraseManager.pickPhrase(lang, category, phraseIndex);
         if ((phrase == null || phrase.isEmpty()) && "totem_last".equals(category)) {
-            phrase = PhraseManager.pickPhrase(lang, "totem_used");
+            phrase = PhraseManager.pickPhrase(lang, "totem_used", phraseIndex);
         }
         if (phrase == null || phrase.isEmpty()) return;
 
-        currentDialogue = new ActiveDialogue(safeName, speakerUuid, resolveVoice(speakerUuid, voiceType, voicePitch), p, phrase);
+        ActiveDialogue next = new ActiveDialogue(speakerUuid, resolveVoice(speakerUuid, voiceType, voicePitch), p, phrase);
+        if (isSelf) {
+            ownDialogue = next;
+        } else {
+            worldDialogues.put(speakerUuid, next);
+        }
     }
 
+    private static boolean tickDialogue(ActiveDialogue d, Minecraft mc, LocalPlayer localPlayer, boolean isSelf) {
+        d.ticks++;
+        String text = d.text;
+        int typingSpeed = RoseloguesConfig.CLIENT.typingSpeedTicks.get();
+
+        if (text.length() > d.charIndex) {
+            if (d.ticks % typingSpeed == 0) {
+                while (text.length() > d.charIndex && text.charAt(d.charIndex) == '§') {
+                    d.charIndex += 2;
+                }
+                if (text.length() > d.charIndex) {
+                    int cp = text.codePointAt(d.charIndex);
+                    d.charIndex += Character.charCount(cp);
+
+                    if (isSelf) {
+                        localPlayer.displayClientMessage(Component.literal(text.substring(0, d.charIndex)), true);
+                    }
+
+                    if (cp != ' ' && cp != '.' && cp != ',' && cp != '!' && cp != '?' && cp != '-') {
+                        d.spokenChars++;
+                        int everyN = RoseloguesConfig.CLIENT.soundEveryNChars.get();
+                        float vol = RoseloguesConfig.CLIENT.voiceVolume.get().floatValue();
+                        if (vol > 0.0f && d.spokenChars % everyN == 1) {
+                            Player speaker = isSelf ? localPlayer : mc.level.getPlayerByUUID(d.speakerUuid);
+                            if (speaker != null) {
+                                float pitch = d.voice.basePitch + ThreadLocalRandom.current().nextFloat() * 0.12f;
+                                mc.level.playLocalSound(speaker.getX(), speaker.getY(), speaker.getZ(), d.voice.sound, SoundSource.PLAYERS, vol, pitch, false);
+                            }
+                        }
+                    }
+                }
+            }
+            if (d.charIndex >= text.length()) {
+                d.finishTick = d.ticks;
+            }
+            return true;
+        } else {
+            int stayTicks = RoseloguesConfig.CLIENT.stayDurationTicks.get();
+            return d.finishTick == -1 || d.ticks - d.finishTick <= stayTicks;
+        }
+    }
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (!isDialogueEnabled(mc)) {
-            currentDialogue = null;
+            ownDialogue = null;
+            worldDialogues.clear();
             return;
         }
 
@@ -324,135 +376,105 @@ public class ClientDialogueHandler {
         initModHooks();
 
         if (player.isUnderWater()) {
-            if (currentDialogue != null && currentDialogue.speakerUuid.equals(player.getUUID())) {
-                currentDialogue = null;
-            }
+            ownDialogue = null;
             wasRightClickDown = mc.options.keyUse.isDown();
-            return;
-        }
-
-        boolean rDown = mc.options.keyUse.isDown();
-        if (rDown && !wasRightClickDown && player.isCrouching()
-                && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
-                && !player.isCreative() && !player.isSpectator()) {
-            int curThirst = getPlayerThirst(player);
-            if (curThirst >= 0 && 20 > curThirst) {
-                Vec3 eyePos = player.getEyePosition(1.0f);
-                Vec3 lookVec = player.getViewVector(1.0f);
-                Vec3 endPos = eyePos.add(lookVec.scale(5.0));
-                BlockHitResult hit = mc.level.clip(new ClipContext(eyePos, endPos, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
-                if (hit.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(hit.getBlockPos()).is(Blocks.WATER)) {
-                    handBlockUntil = System.currentTimeMillis() + 3000L;
-                    if (canClientTrigger("hand")) say("hand");
-                }
-            }
-        }
-        wasRightClickDown = rDown;
-
-        if (player.tickCount % 40 == 0 && !player.isCreative() && !player.isSpectator()) {
-            if (player.isAlive() && player.getHealth() > 0) {
-                int curT = getPlayerThirst(player);
-                if (curT >= 0) {
-                    if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
-                        if (canClientTrigger("drink")) say("drink");
-                    } else if (6 >= curT && canClientTrigger("thirst")) {
-                        say("thirst");
-                    }
-                    lastThirst = curT;
-                }
-            } else {
-                lastThirst = -1;
-            }
-
-            double temp = getBodyTemperature(player);
-            boolean isColdNow = (player.getTicksFrozen() >= 60 || -50.0 >= temp);
-            boolean isHotNow = (temp >= 50.0);
-
-            if (isColdNow) {
-                wasCold = true;
-                wasHot = false;
-            } else if (wasCold && temp >= -15.0 && 15.0 >= temp && player.getTicksFrozen() == 0) {
-                wasCold = false;
-                if (canClientTrigger("warm_up")) say("warm_up");
-            }
-
-            if (isHotNow) {
-                wasHot = true;
-                wasCold = false;
-            } else if (wasHot && 15.0 >= temp && temp >= -15.0) {
-                wasHot = false;
-                if (canClientTrigger("cool_down")) say("cool_down");
-            }
-
-            BlockPos pos = player.blockPosition();
-            BlockState state = mc.level.getBlockState(pos);
-            boolean isStuck = state.is(Blocks.COBWEB) || state.is(Blocks.SWEET_BERRY_BUSH);
-
-            if (player.hasEffect(MobEffects.DARKNESS) && canClientTrigger("warden_darkness")) {
-                say("warden_darkness");
-            } else if ((player.hasEffect(MobEffects.POISON) || player.hasEffect(MobEffects.WITHER)) && canClientTrigger("poison")) {
-                say("poison");
-            } else if (isColdNow && canClientTrigger("freeze")) {
-                say("freeze");
-            } else if (isHotNow && canClientTrigger("heat")) {
-                say("heat");
-            } else if (isStuck && canClientTrigger("stuck")) {
-                say("stuck");
-            } else if (6 >= player.getFoodData().getFoodLevel() && canClientTrigger("hunger")) {
-                say("hunger");
-            } else {
-                int blockLight = mc.level.getBrightness(LightLayer.BLOCK, pos);
-                int skyLight = mc.level.getBrightness(LightLayer.SKY, pos);
-                long timeOfDay = mc.level.getDayTime() % 24000L;
-                boolean isRealNight = (timeOfDay >= 13000L && 23000L >= timeOfDay);
-                boolean isDark = (2 >= blockLight) && (skyLight == 0 || isRealNight);
-
-                if (isDark && canClientTrigger("darkness")) {
-                    say("darkness");
-                }
-            }
-        }
-
-        if (currentDialogue == null) return;
-        currentDialogue.ticks++;
-
-        String text = currentDialogue.text;
-        int typingSpeed = RoseloguesConfig.CLIENT.typingSpeedTicks.get();
-
-        if (text.length() > currentDialogue.charIndex) {
-            if (currentDialogue.ticks % typingSpeed == 0) {
-                while (text.length() > currentDialogue.charIndex && text.charAt(currentDialogue.charIndex) == '§') {
-                    currentDialogue.charIndex += 2;
-                }
-                if (text.length() > currentDialogue.charIndex) {
-                    int cp = text.codePointAt(currentDialogue.charIndex);
-                    currentDialogue.charIndex += Character.charCount(cp);
-
-                    chatBuffer.setLength(0);
-                    chatBuffer.append(currentDialogue.formattedPrefix).append(text, 0, currentDialogue.charIndex);
-                    player.displayClientMessage(Component.literal(chatBuffer.toString()), true);
-
-                    if (cp != ' ' && cp != '.' && cp != ',' && cp != '!' && cp != '?' && cp != '-') {
-                        currentDialogue.spokenChars++;
-                        int everyN = RoseloguesConfig.CLIENT.soundEveryNChars.get();
-                        float vol = RoseloguesConfig.CLIENT.voiceVolume.get().floatValue();
-                        if (vol > 0.0f && currentDialogue.spokenChars % everyN == 1) {
-                            Player speaker = mc.level.getPlayerByUUID(currentDialogue.speakerUuid);
-                            if (speaker == null) speaker = player;
-                            float pitch = currentDialogue.voice.basePitch + ThreadLocalRandom.current().nextFloat() * 0.12f;
-                            mc.level.playLocalSound(speaker.getX(), speaker.getY(), speaker.getZ(), currentDialogue.voice.sound, SoundSource.PLAYERS, vol, pitch, false);
-                        }
-                    }
-                }
-            }
-            if (currentDialogue.charIndex >= text.length()) {
-                currentDialogue.finishTick = currentDialogue.ticks;
-            }
         } else {
-            int stayTicks = RoseloguesConfig.CLIENT.stayDurationTicks.get();
-            if (currentDialogue.finishTick != -1 && currentDialogue.ticks - currentDialogue.finishTick > stayTicks) {
-                currentDialogue = null;
-                cooldownUntil = System.currentTimeMillis() + 5000L;
+            boolean rDown = mc.options.keyUse.isDown();
+            if (rDown && !wasRightClickDown && player.isCrouching()
+                    && player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty()
+                    && !player.isCreative() && !player.isSpectator()) {
+                int curThirst = getPlayerThirst(player);
+                if (curThirst >= 0 && 20 > curThirst) {
+                    Vec3 eyePos = player.getEyePosition(1.0f);
+                    Vec3 lookVec = player.getViewVector(1.0f);
+                    Vec3 endPos = eyePos.add(lookVec.scale(5.0));
+                    BlockHitResult hit = mc.level.clip(new ClipContext(eyePos, endPos, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
+                    if (hit.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(hit.getBlockPos()).is(Blocks.WATER)) {
+                        handBlockUntil = System.currentTimeMillis() + 3000L;
+                        if (canClientTrigger("hand")) say("hand");
+                    }
+                }
+            }
+            wasRightClickDown = rDown;
+
+            if (player.tickCount % 40 == 0 && !player.isCreative() && !player.isSpectator()) {
+                if (player.isAlive() && player.getHealth() > 0) {
+                    int curT = getPlayerThirst(player);
+                    if (curT >= 0) {
+                        if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
+                            if (canClientTrigger("drink")) say("drink");
+                        } else if (6 >= curT && canClientTrigger("thirst")) {
+                            say("thirst");
+                        }
+                        lastThirst = curT;
+                    }
+                } else {
+                    lastThirst = -1;
+                }
+
+                double temp = getBodyTemperature(player);
+                boolean isColdNow = (player.getTicksFrozen() >= 60 || -50.0 >= temp);
+                boolean isHotNow = (temp >= 50.0);
+
+                if (isColdNow) {
+                    wasCold = true;
+                    wasHot = false;
+                } else if (wasCold && temp >= -15.0 && 15.0 >= temp && player.getTicksFrozen() == 0) {
+                    wasCold = false;
+                    if (canClientTrigger("warm_up")) say("warm_up");
+                }
+
+                if (isHotNow) {
+                    wasHot = true;
+                    wasCold = false;
+                } else if (wasHot && 15.0 >= temp && temp >= -15.0) {
+                    wasHot = false;
+                    if (canClientTrigger("cool_down")) say("cool_down");
+                }
+
+                BlockPos pos = player.blockPosition();
+                BlockState state = mc.level.getBlockState(pos);
+                boolean isStuck = state.is(Blocks.COBWEB) || state.is(Blocks.SWEET_BERRY_BUSH);
+
+                if (player.hasEffect(MobEffects.DARKNESS) && canClientTrigger("warden_darkness")) {
+                    say("warden_darkness");
+                } else if ((player.hasEffect(MobEffects.POISON) || player.hasEffect(MobEffects.WITHER)) && canClientTrigger("poison")) {
+                    say("poison");
+                } else if (isColdNow && canClientTrigger("freeze")) {
+                    say("freeze");
+                } else if (isHotNow && canClientTrigger("heat")) {
+                    say("heat");
+                } else if (isStuck && canClientTrigger("stuck")) {
+                    say("stuck");
+                } else if (6 >= player.getFoodData().getFoodLevel() && canClientTrigger("hunger")) {
+                    say("hunger");
+                } else {
+                    int blockLight = mc.level.getBrightness(LightLayer.BLOCK, pos);
+                    int skyLight = mc.level.getBrightness(LightLayer.SKY, pos);
+                    long timeOfDay = mc.level.getDayTime() % 24000L;
+                    boolean isRealNight = (timeOfDay >= 13000L && 23000L >= timeOfDay);
+                    boolean isDark = (2 >= blockLight) && (skyLight == 0 || isRealNight);
+
+                    if (isDark && canClientTrigger("darkness")) {
+                        say("darkness");
+                    }
+                }
+            }
+        }
+
+        if (ownDialogue != null && !tickDialogue(ownDialogue, mc, player, true)) {
+            ownDialogue = null;
+            cooldownUntil = System.currentTimeMillis() + 5000L;
+        }
+
+        if (!worldDialogues.isEmpty()) {
+            Iterator<Map.Entry<UUID, ActiveDialogue>> it = worldDialogues.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<UUID, ActiveDialogue> entry = it.next();
+                Player speaker = mc.level.getPlayerByUUID(entry.getKey());
+                if (speaker == null || speaker.isUnderWater() || !tickDialogue(entry.getValue(), mc, player, false)) {
+                    it.remove();
+                }
             }
         }
     }
