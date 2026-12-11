@@ -92,6 +92,10 @@ public class PhraseManager {
     }
 
     public static String pickPhrase(String lang, String category) {
+        return pickPhrase(lang, category, ThreadLocalRandom.current().nextInt(10000));
+    }
+
+    public static String pickPhrase(String lang, String category, int seedIndex) {
         if (activePhrases.isEmpty()) {
             syncFromConfig();
         }
@@ -107,7 +111,7 @@ public class PhraseManager {
         if (size == 1) return list.get(0);
 
         Map<String, Integer> langLastMap = lastIndexByCategory.computeIfAbsent(resolvedLang, k -> new ConcurrentHashMap<>());
-        int next = ThreadLocalRandom.current().nextInt(size);
+        int next = Math.floorMod(seedIndex, size);
         Integer last = langLastMap.get(category);
         if (last != null && next == last) {
             next = (next + 1) % size;
