@@ -40,10 +40,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -62,7 +61,8 @@ public class ClientDialogueHandler {
 
     private static final boolean TEXT_ANIMATOR_LOADED = ModList.get().isLoaded("textanimator");
     private static boolean taChecked = false;
-    private static Method taCreateEffectMethod = null;
+    private static Class<?> taParamsInterface = null;
+    private static Object taEmptyParams = null;
     private static Method taStyleAddEffectMethod = null;
     private static Method taStyleGetEffectsMethod = null;
     private static final Map<String, Object> taEffectCache = new ConcurrentHashMap<>();
@@ -72,8 +72,19 @@ public class ClientDialogueHandler {
         taChecked = true;
         try {
             Class<?> effectClass = Class.forName("snownee.textanimator.effect.Effect");
-            Class<?> factoryClass = Class.forName("snownee.textanimator.effect.EffectFactory");
-            taCreateEffectMethod = factoryClass.getMethod("create", String.class);
+            taParamsInterface = Class.forName("snownee.textanimator.effect.params.Params");
+            Class<?> emptyParamsClass = Class.forName("snownee.textanimator.effect.params.EmptyParams");
+
+            for (Field f : emptyParamsClass.getFields()) {
+                if (taParamsInterface.isAssignableFrom(f.getType())) {
+                    taEmptyParams = f.get(null);
+                    break;
+                }
+            }
+            if (taEmptyParams == null) {
+                Constructor<?> ctor = emptyParamsClass.getConstructor();
+                taEmptyParams = ctor.newInstance();
+            }
 
             Class<?> taStyleClass = Class.forName("snownee.textanimator.duck.TAStyle");
             for (Method m : taStyleClass.getMethods()) {
@@ -86,22 +97,29 @@ public class ClientDialogueHandler {
         } catch (Exception ignored) {}
     }
 
-    private static Object getCachedTaEffect(String tag) {
-        if (tag == null || tag.isEmpty()) return null;
+    private static Object getCachedTaEffect(String className) {
+        if (className == null || className.isEmpty()) return null;
         ensureTextAnimator();
-        if (taCreateEffectMethod == null) return null;
-        return taEffectCache.computeIfAbsent(tag, t -> {
+        if (taParamsInterface == null || taEmptyParams == null) return null;
+        return taEffectCache.computeIfAbsent(className, name -> {
             try {
-                return taCreateEffectMethod.invoke(null, t);
-            } catch (Exception e) {
-                return null;
-            }
+                Class<?> cls = Class.forName("snownee.textanimator.effect." + name);
+                for (Constructor<?> ctor : cls.getConstructors()) {
+                    if (ctor.getParameterCount() == 1 && ctor.getParameterTypes()[0].isAssignableFrom(taParamsInterface)) {
+                        return ctor.newInstance(taEmptyParams);
+                    }
+                    if (ctor.getParameterCount() == 0) {
+                        return ctor.newInstance();
+                    }
+                }
+            } catch (Exception ignored) {}
+            return null;
         });
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Style applyTextAnimatorTag(Style baseStyle, String tag) {
-        Object effect = getCachedTaEffect(tag);
+    private static Style applyTextAnimatorEffect(Style baseStyle, String className) {
+        Object effect = getCachedTaEffect(className);
         if (effect == null) return baseStyle;
         Style copy = baseStyle.withItalic(baseStyle.isItalic());
         try {
@@ -119,7 +137,6 @@ public class ClientDialogueHandler {
         } catch (Exception ignored) {}
         return baseStyle;
     }
-
     private record VoiceProfile(SoundEvent sound, float basePitch) {}
 
     private static class ActiveDialogue {
@@ -127,7 +144,7 @@ public class ClientDialogueHandler {
 
         final int priority;
         final String text;
-        final String inlineTag;
+        final String inlineClassName;
         final long startTimeMs;
         final long charDelayMs;
         final long stayDurationMs;
@@ -139,16 +156,19 @@ public class ClientDialogueHandler {
 
         ActiveDialogue(int priority, String rawText, int typingSpeedTicks, int stayDurationTicks) {
             this.priority = priority;
-            String parsedTag = "";
+            String parsedClass = "";
             String cleaned = rawText;
             if (TEXT_ANIMATOR_LOADED && rawText.startsWith("<")) {
                 int close = rawText.indexOf('>');
                 if (close > 1 && close <= 20 && !rawText.startsWith("</")) {
-                    parsedTag = rawText.substring(1, close).trim();
-                    cleaned = rawText.replaceAll("</?" + parsedTag + ">", "");
+                    String rawTag = rawText.substring(1, close).trim();
+                    parsedClass = RoseloguesConfig.TextAnimationType.classNameFromTag(rawTag);
+                    if (!parsedClass.isEmpty()) {
+                        cleaned = rawText.replaceAll("</?" + rawTag + ">", "");
+                    }
                 }
             }
-            this.inlineTag = parsedTag;
+            this.inlineClassName = parsedClass;
             this.text = cleaned;
             this.startTimeMs = System.currentTimeMillis();
             this.charDelayMs = Math.max(1, typingSpeedTicks) * 50L;
@@ -157,13 +177,13 @@ public class ClientDialogueHandler {
 
         private Component buildAnimatedComponent(String slice) {
             if (TEXT_ANIMATOR_LOADED) {
-                String tag = inlineTag;
-                if (tag.isEmpty()) {
+                String clsName = inlineClassName;
+                if (clsName.isEmpty()) {
                     RoseloguesConfig.TextAnimationType anim = RoseloguesConfig.CLIENT.textAnimation.get();
-                    if (anim != null) tag = anim.tag;
+                    if (anim != null) clsName = anim.className;
                 }
-                if (!tag.isEmpty()) {
-                    Style animated = applyTextAnimatorTag(Style.EMPTY, tag);
+                if (!clsName.isEmpty()) {
+                    Style animated = applyTextAnimatorEffect(Style.EMPTY, clsName);
                     return Component.literal(slice).withStyle(animated);
                 }
             }
@@ -211,6 +231,7 @@ public class ClientDialogueHandler {
             return true;
         }
     }
+
     private static final List<VoiceProfile> VOICE_PROFILES = List.of(
             new VoiceProfile(SoundEvents.NOTE_BLOCK_HARP.get(), 0.72f),
             new VoiceProfile(SoundEvents.NOTE_BLOCK_FLUTE.get(), 0.65f),
@@ -252,7 +273,6 @@ public class ClientDialogueHandler {
             Map.entry("call_help", 5), Map.entry("low_hp", 5),
             Map.entry("totem_used", 6), Map.entry("totem_last", 6)
     );
-
     private static final ScheduledExecutorService ENV_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "Roselogues-EnvScanner");
         t.setDaemon(true);
@@ -377,6 +397,7 @@ public class ClientDialogueHandler {
         ActiveDialogue d = worldDialogues.get(playerUuid);
         return d != null ? d.currentAlpha : 255;
     }
+
     public static void syncVoiceToServer() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && mc.getConnection() != null) {
@@ -434,7 +455,6 @@ public class ClientDialogueHandler {
         wasHot = false;
         ownDialogue = null;
     }
-
     private static VoiceProfile resolveVoice(UUID speakerUuid, String syncedType, float syncedPitch) {
         String chosen = syncedType != null ? syncedType.toLowerCase(Locale.ROOT).trim() : "auto";
         float customPitch = syncedPitch;
