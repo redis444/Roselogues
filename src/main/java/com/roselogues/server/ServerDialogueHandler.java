@@ -1,6 +1,7 @@
 package com.roselogues.server;
 
 import com.roselogues.RoseloguesMod;
+import com.roselogues.config.RoseloguesConfig;
 import com.roselogues.network.ModNetwork;
 import com.roselogues.network.ServerBroadcastPacket;
 import net.minecraft.resources.ResourceLocation;
@@ -101,18 +102,25 @@ public class ServerDialogueHandler {
     public static void broadcastDialogue(ServerPlayer sender, String key) {
         if (sender == null || sender.isCreative() || sender.isSpectator()) return;
 
-        String globalChannel = COMBAT_KEYS.contains(key) ? "global_combat" : "global_peace";
-        long globalCd = COMBAT_KEYS.contains(key) ? 6000L : 9000L;
+        boolean isCombat = COMBAT_KEYS.contains(key);
+        String globalChannel = isCombat ? "global_combat" : "global_peace";
+        long globalCd = isCombat
+                ? RoseloguesConfig.COMMON.globalCombatCooldownMs.get()
+                : RoseloguesConfig.COMMON.globalPeaceCooldownMs.get();
+
         if (!CRITICAL_KEYS.contains(key) && !canTrigger(sender, globalChannel, globalCd)) return;
 
         ServerLevel level = sender.serverLevel();
         List<ServerPlayer> players = level.players();
         if (players.isEmpty()) return;
 
+        double radius = RoseloguesConfig.COMMON.hearRadius.get();
+        double radiusSq = radius * radius;
+
         ServerBroadcastPacket packet = new ServerBroadcastPacket(key, sender.getName().getString(), sender.getUUID());
         for (ServerPlayer p : players) {
-            if (Math.abs(p.getX() - sender.getX()) > 16.0 || Math.abs(p.getZ() - sender.getZ()) > 16.0) continue;
-            if (256.0 >= p.distanceToSqr(sender)) {
+            if (Math.abs(p.getX() - sender.getX()) > radius || Math.abs(p.getZ() - sender.getZ()) > radius) continue;
+            if (radiusSq >= p.distanceToSqr(sender)) {
                 ModNetwork.sendToPlayer(p, packet);
             }
         }
@@ -167,7 +175,7 @@ public class ServerDialogueHandler {
             if (canTrigger(player, "eat_bad", 30000L)) {
                 broadcastDialogue(player, "eat_bad");
             }
-        } else if (0.55 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "eat", 45000L)) {
+        } else if (RoseloguesConfig.COMMON.chanceEat.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "eat", 45000L)) {
             broadcastDialogue(player, "eat");
         }
     }
@@ -186,7 +194,7 @@ public class ServerDialogueHandler {
         if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
         var state = event.getState();
         if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE) || state.is(Blocks.ANCIENT_DEBRIS)) {
-            if (0.35 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "rare_ore", 120000L)) {
+            if (RoseloguesConfig.COMMON.chanceRareOre.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "rare_ore", 120000L)) {
                 broadcastDialogue(player, "rare_ore");
             }
         }
@@ -197,7 +205,7 @@ public class ServerDialogueHandler {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
         if (be instanceof RandomizableContainerBlockEntity && be.saveWithoutMetadata().contains("LootTable")) {
-            if (0.65 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "loot_chest", 90000L)) {
+            if (RoseloguesConfig.COMMON.chanceLootChest.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "loot_chest", 90000L)) {
                 broadcastDialogue(player, "loot_chest");
             }
         }
@@ -206,12 +214,11 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onItemFished(ItemFishedEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative() && !player.isSpectator()) {
-            if (!event.getDrops().isEmpty() && 0.60 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "fishing", 45000L)) {
+            if (!event.getDrops().isEmpty() && RoseloguesConfig.COMMON.chanceFishing.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "fishing", 45000L)) {
                 broadcastDialogue(player, "fishing");
             }
         }
     }
-
     @SubscribeEvent
     public static void onAnimalTame(AnimalTameEvent event) {
         if (event.getTamer() instanceof ServerPlayer player && !player.isCreative()) {
@@ -220,6 +227,7 @@ public class ServerDialogueHandler {
             }
         }
     }
+
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
@@ -259,9 +267,10 @@ public class ServerDialogueHandler {
         if (prev == null || prev.equals(state) || state.equals("clear")) return;
 
         String key = state.equals("thunder") ? "weather_thunder" : "weather_rain";
+        double weatherChance = RoseloguesConfig.COMMON.chanceWeather.get();
         for (ServerPlayer p : level.players()) {
             if (p.isCreative() || p.isSpectator()) continue;
-            if (level.canSeeSky(p.blockPosition()) && 0.50 > ThreadLocalRandom.current().nextDouble() && canTrigger(p, key, 240000L)) {
+            if (level.canSeeSky(p.blockPosition()) && weatherChance > ThreadLocalRandom.current().nextDouble() && canTrigger(p, key, 240000L)) {
                 broadcastDialogue(p, key);
             }
         }
@@ -295,7 +304,7 @@ public class ServerDialogueHandler {
                     || dmgType.equals("trident") || dmgType.equals("fireball")
                     || dmgType.equals("mob_projectile") || dmgType.equals("fall");
 
-            if (remHp > 0 && 6.0f >= remHp && isCombatOrFall && 0.50 > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "low_hp", 90000L)) {
+            if (remHp > 0 && 6.0f >= remHp && isCombatOrFall && RoseloguesConfig.COMMON.chanceLowHp.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "low_hp", 90000L)) {
                 broadcastDialogue(player, "low_hp");
             } else if ((dmgType.contains("cold") || dmgType.equals("freeze")) && canTrigger(player, "client_freeze", 110000L)) {
                 broadcastDialogue(player, "freeze");
@@ -318,14 +327,14 @@ public class ServerDialogueHandler {
             double distSq = attacker.distanceToSqr(target);
             boolean isRanged = dmgType.equals("arrow") || dmgType.equals("trident") || source.getDirectEntity() != attacker;
 
-            if (isRanged && distSq >= 625.0 && 0.65 > ThreadLocalRandom.current().nextDouble() && canTrigger(attacker, "sniper_hit", 45000L)) {
+            if (isRanged && distSq >= 625.0 && RoseloguesConfig.COMMON.chanceSniperHit.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(attacker, "sniper_hit", 45000L)) {
                 broadcastDialogue(attacker, "sniper_hit");
                 return;
             }
 
             boolean isEnemy = target instanceof Monster || target instanceof Player;
             boolean isAggro = target instanceof Monster m && m.getTarget() != null && m.getTarget().getUUID().equals(attacker.getUUID());
-            if ((isEnemy || isAggro) && 0.25 > ThreadLocalRandom.current().nextDouble() && canTrigger(attacker, "attack", 30000L)) {
+            if ((isEnemy || isAggro) && RoseloguesConfig.COMMON.chanceAttack.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(attacker, "attack", 30000L)) {
                 broadcastDialogue(attacker, "attack");
             }
         }
@@ -345,7 +354,7 @@ public class ServerDialogueHandler {
             return;
         }
 
-        if (!(victim instanceof Monster || victim instanceof Player) || ThreadLocalRandom.current().nextDouble() >= 0.50 || !canTrigger(killer, "victory", 60000L)) {
+        if (!(victim instanceof Monster || victim instanceof Player) || ThreadLocalRandom.current().nextDouble() >= RoseloguesConfig.COMMON.chanceVictory.get() || !canTrigger(killer, "victory", 60000L)) {
             return;
         }
 
