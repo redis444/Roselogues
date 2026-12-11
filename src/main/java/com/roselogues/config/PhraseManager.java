@@ -22,9 +22,12 @@ public class PhraseManager {
     private static final Gson GSON = new Gson();
     private static final Type MAP_TYPE = new TypeToken<Map<String, Map<String, List<String>>>>() {}.getType();
 
+    private static final int MAX_PHRASE_LENGTH = 256;
+    private static final int MAX_PHRASES_PER_CATEGORY = 64;
+
     private static Map<String, Map<String, List<String>>> defaultPhrases = new HashMap<>();
     private static final Map<String, Map<String, List<String>>> activePhrases = new ConcurrentHashMap<>();
-    private static final Map<String, Integer> lastIndexByCategory = new ConcurrentHashMap<>();
+    private static final Map<String, Map<String, Integer>> lastIndexByCategory = new ConcurrentHashMap<>();
 
     public static void loadDefaults() {
         try {
@@ -53,6 +56,20 @@ public class PhraseManager {
         return new ArrayList<>();
     }
 
+    private static List<String> sanitizeList(List<? extends String> rawList) {
+        List<String> result = new ArrayList<>(Math.min(rawList.size(), MAX_PHRASES_PER_CATEGORY));
+        for (String s : rawList) {
+            if (s != null && !s.isBlank()) {
+                String trimmed = s.length() > MAX_PHRASE_LENGTH ? s.substring(0, MAX_PHRASE_LENGTH) : s;
+                result.add(trimmed);
+                if (result.size() >= MAX_PHRASES_PER_CATEGORY) {
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
     public static void syncFromConfig() {
         Map<String, List<String>> enMap = new HashMap<>();
         Map<String, List<String>> ruMap = new HashMap<>();
@@ -60,25 +77,18 @@ public class PhraseManager {
         for (String key : RoseloguesConfig.ALL_TRIGGERS) {
             ForgeConfigSpec.ConfigValue<List<? extends String>> enVal = RoseloguesConfig.CLIENT.phrasesEn.get(key);
             if (enVal != null) {
-                List<String> list = new ArrayList<>();
-                for (String s : enVal.get()) {
-                    if (s != null && !s.isBlank()) list.add(s);
-                }
-                enMap.put(key, list);
+                enMap.put(key, sanitizeList(enVal.get()));
             }
 
             ForgeConfigSpec.ConfigValue<List<? extends String>> ruVal = RoseloguesConfig.CLIENT.phrasesRu.get(key);
             if (ruVal != null) {
-                List<String> list = new ArrayList<>();
-                for (String s : ruVal.get()) {
-                    if (s != null && !s.isBlank()) list.add(s);
-                }
-                ruMap.put(key, list);
+                ruMap.put(key, sanitizeList(ruVal.get()));
             }
         }
 
         activePhrases.put("en", enMap);
         activePhrases.put("ru", ruMap);
+        lastIndexByCategory.clear();
     }
 
     public static String pickPhrase(String lang, String category) {
@@ -86,8 +96,8 @@ public class PhraseManager {
             syncFromConfig();
         }
 
-        Map<String, List<String>> langMap = activePhrases.get(lang);
-        if (langMap == null) langMap = activePhrases.get("en");
+        String resolvedLang = activePhrases.containsKey(lang) ? lang : "en";
+        Map<String, List<String>> langMap = activePhrases.get(resolvedLang);
         if (langMap == null) return null;
 
         List<String> list = langMap.get(category);
@@ -96,13 +106,13 @@ public class PhraseManager {
         int size = list.size();
         if (size == 1) return list.get(0);
 
-        String cacheKey = lang + "_" + category;
+        Map<String, Integer> langLastMap = lastIndexByCategory.computeIfAbsent(resolvedLang, k -> new ConcurrentHashMap<>());
         int next = ThreadLocalRandom.current().nextInt(size);
-        Integer last = lastIndexByCategory.get(cacheKey);
+        Integer last = langLastMap.get(category);
         if (last != null && next == last) {
             next = (next + 1) % size;
         }
-        lastIndexByCategory.put(cacheKey, next);
+        langLastMap.put(category, next);
         return list.get(next);
     }
 }
