@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -52,6 +53,17 @@ public class WorldDialogueRenderer {
             } catch (Exception ignored) {}
         }
         return false;
+    }
+
+    private static int getDynamicBottomOffset(Minecraft mc) {
+        int barHeight = 39;
+        if (mc.gui instanceof ForgeGui forgeGui) {
+            barHeight = Math.max(forgeGui.leftHeight, forgeGui.rightHeight);
+        }
+        if (mc.gameMode != null && !mc.gameMode.canHurtPlayer()) {
+            barHeight = 25;
+        }
+        return barHeight + (isItemNameVisible(mc) ? 34 : 22);
     }
 
     @SubscribeEvent
@@ -117,8 +129,7 @@ public class WorldDialogueRenderer {
 
         if (ownText != null) {
             int centerX = mc.getWindow().getGuiScaledWidth() / 2;
-            int offset = isItemNameVisible(mc) ? 80 : 68;
-            int bottomY = mc.getWindow().getGuiScaledHeight() - offset;
+            int bottomY = mc.getWindow().getGuiScaledHeight() - getDynamicBottomOffset(mc);
             guiGraphics.drawCenteredString(font, ownText, centerX, bottomY, 0xFFFFFF);
         }
 
