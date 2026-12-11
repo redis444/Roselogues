@@ -93,6 +93,7 @@ public class ServerDialogueHandler {
             "minecraft:ender_dragon", "minecraft:wither",
             "minecraft:warden", "minecraft:elder_guardian"
     );
+
     private static boolean hasUnopenedLootTable(RandomizableContainerBlockEntity container) {
         if (!lootFieldChecked) {
             lootFieldChecked = true;
@@ -120,7 +121,10 @@ public class ServerDialogueHandler {
     }
 
     public static void broadcastDialogue(ServerPlayer sender, String key) {
-        if (sender == null || sender.isCreative() || sender.isSpectator()) return;
+        if (sender == null || sender.isCreative() || sender.isSpectator() || sender.isUnderWater()) return;
+
+        double chance = RoseloguesConfig.COMMON.getChance(key);
+        if (chance <= 0.0 || (chance < 1.0 && ThreadLocalRandom.current().nextDouble() >= chance)) return;
 
         boolean isCombat = COMBAT_KEYS.contains(key);
         String globalChannel = isCombat ? "global_combat" : "global_peace";
@@ -195,7 +199,7 @@ public class ServerDialogueHandler {
             if (canTrigger(player, "eat_bad", 30000L)) {
                 broadcastDialogue(player, "eat_bad");
             }
-        } else if (RoseloguesConfig.COMMON.chanceEat.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "eat", 45000L)) {
+        } else if (canTrigger(player, "eat", 45000L)) {
             broadcastDialogue(player, "eat");
         }
     }
@@ -213,7 +217,7 @@ public class ServerDialogueHandler {
         if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
         var state = event.getState();
         if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE) || state.is(Blocks.ANCIENT_DEBRIS)) {
-            if (RoseloguesConfig.COMMON.chanceRareOre.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "rare_ore", 120000L)) {
+            if (canTrigger(player, "rare_ore", 120000L)) {
                 broadcastDialogue(player, "rare_ore");
             }
         }
@@ -224,7 +228,7 @@ public class ServerDialogueHandler {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
         if (be instanceof RandomizableContainerBlockEntity container && hasUnopenedLootTable(container)) {
-            if (RoseloguesConfig.COMMON.chanceLootChest.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "loot_chest", 90000L)) {
+            if (canTrigger(player, "loot_chest", 90000L)) {
                 broadcastDialogue(player, "loot_chest");
             }
         }
@@ -233,7 +237,7 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onItemFished(ItemFishedEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !player.isCreative() && !player.isSpectator()) {
-            if (!event.getDrops().isEmpty() && RoseloguesConfig.COMMON.chanceFishing.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "fishing", 45000L)) {
+            if (!event.getDrops().isEmpty() && canTrigger(player, "fishing", 45000L)) {
                 broadcastDialogue(player, "fishing");
             }
         }
@@ -280,9 +284,8 @@ public class ServerDialogueHandler {
         if (prev == null || prev.equals(state) || state.equals("clear")) return;
 
         String key = state.equals("thunder") ? "weather_thunder" : "weather_rain";
-        double weatherChance = RoseloguesConfig.COMMON.chanceWeather.get();
         for (ServerPlayer p : level.players()) {
-            if (!p.isCreative() && !p.isSpectator() && level.canSeeSky(p.blockPosition()) && weatherChance > ThreadLocalRandom.current().nextDouble() && canTrigger(p, key, 240000L)) {
+            if (!p.isCreative() && !p.isSpectator() && level.canSeeSky(p.blockPosition()) && canTrigger(p, key, 240000L)) {
                 broadcastDialogue(p, key);
             }
         }
@@ -290,11 +293,15 @@ public class ServerDialogueHandler {
 
     @SubscribeEvent
     public static void onTotemUsed(LivingUseTotemEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative() && canTrigger(player, "totem", 5000L)) {
-            int remaining = countServerTotems(player) - 1;
-            broadcastDialogue(player, remaining == 1 ? "totem_last" : "totem_used");
+        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
+            long totemCd = RoseloguesConfig.COMMON.totemCooldownMs.get();
+            if (canTrigger(player, "totem", totemCd)) {
+                int totalInInv = countServerTotems(player);
+                broadcastDialogue(player, 2 >= totalInInv ? "totem_last" : "totem_used");
+            }
         }
     }
+
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity target = event.getEntity();
@@ -313,7 +320,7 @@ public class ServerDialogueHandler {
                     || dmgType.equals("trident") || dmgType.equals("fireball")
                     || dmgType.equals("mob_projectile") || dmgType.equals("fall");
 
-            if (remHp > 0 && 6.0f >= remHp && isCombatOrFall && RoseloguesConfig.COMMON.chanceLowHp.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(player, "low_hp", 90000L)) {
+            if (remHp > 0 && 6.0f >= remHp && isCombatOrFall && canTrigger(player, "low_hp", 90000L)) {
                 broadcastDialogue(player, "low_hp");
             } else if ((dmgType.contains("cold") || dmgType.equals("freeze")) && canTrigger(player, "client_freeze", 110000L)) {
                 broadcastDialogue(player, "freeze");
@@ -335,13 +342,13 @@ public class ServerDialogueHandler {
         if (source.getEntity() instanceof ServerPlayer attacker && !attacker.isCreative() && event.getAmount() >= 2.0f) {
             double distSq = attacker.distanceToSqr(target);
             boolean isRanged = dmgType.equals("arrow") || dmgType.equals("trident") || source.getDirectEntity() != attacker;
-            if (isRanged && distSq >= 625.0 && RoseloguesConfig.COMMON.chanceSniperHit.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(attacker, "sniper_hit", 45000L)) {
+            if (isRanged && distSq >= 625.0 && canTrigger(attacker, "sniper_hit", 45000L)) {
                 broadcastDialogue(attacker, "sniper_hit");
                 return;
             }
             boolean isEnemy = target instanceof Monster || target instanceof Player;
             boolean isAggro = target instanceof Monster m && m.getTarget() != null && m.getTarget().getUUID().equals(attacker.getUUID());
-            if ((isEnemy || isAggro) && RoseloguesConfig.COMMON.chanceAttack.get() > ThreadLocalRandom.current().nextDouble() && canTrigger(attacker, "attack", 30000L)) {
+            if ((isEnemy || isAggro) && canTrigger(attacker, "attack", 30000L)) {
                 broadcastDialogue(attacker, "attack");
             }
         }
@@ -360,20 +367,14 @@ public class ServerDialogueHandler {
             return;
         }
 
-        if (!(victim instanceof Monster || victim instanceof Player) || ThreadLocalRandom.current().nextDouble() >= RoseloguesConfig.COMMON.chanceVictory.get() || !canTrigger(killer, "victory", 60000L)) {
+        if (!(victim instanceof Monster || victim instanceof Player) || !canTrigger(killer, "victory", 60000L)) {
             return;
         }
 
         UUID vUuid = victim.getUUID();
         UUID kUuid = killer.getUUID();
         AABB box = new AABB(killer.getX() - 10, killer.getY() - 5, killer.getZ() - 10, killer.getX() + 10, killer.getY() + 5, killer.getZ() + 10);
-        Monster otherAggro = killer.level().getNearestEntity(
-                Monster.class,
-                TargetingConditions.forNonCombat().ignoreLineOfSight(),
-                killer,
-                killer.getX(), killer.getY(), killer.getZ(),
-                box
-        );
+        Monster otherAggro = killer.level().getNearestEntity(Monster.class, TargetingConditions.forNonCombat().ignoreLineOfSight(), killer, killer.getX(), killer.getY(), killer.getZ(), box);
         if (otherAggro != null && !otherAggro.getUUID().equals(vUuid) && otherAggro.getTarget() != null && otherAggro.getTarget().getUUID().equals(kUuid)) {
             return;
         }
