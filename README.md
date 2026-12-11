@@ -46,12 +46,6 @@ All settings are split cleanly into two files inside your `config/` folder and c
 
 ---
 
-## Part of an Upcoming Story Modpack
-
-> *Originally crafted as the signature dialogue engine for an upcoming narrative-driven modpack launching **in December 2026**. Stay tuned!*
-
----
-
 ## Installation & License
 
 1. Install **Minecraft Forge 1.20.1** (`47.4.0+`).
