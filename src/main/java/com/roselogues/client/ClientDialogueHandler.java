@@ -33,6 +33,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -70,6 +71,15 @@ public class ClientDialogueHandler {
             new VoiceProfile(SoundEvents.NOTE_BLOCK_XYLOPHONE.get(), 0.62f),
             new VoiceProfile(SoundEvents.NOTE_BLOCK_BANJO.get(), 0.70f),
             new VoiceProfile(SoundEvents.NOTE_BLOCK_BASS.get(), 0.82f)
+    );
+
+    private static final Map<String, VoiceProfile> NAMED_VOICES = Map.of(
+            "harp", VOICE_PROFILES.get(0),
+            "flute", VOICE_PROFILES.get(1),
+            "guitar", VOICE_PROFILES.get(2),
+            "xylophone", VOICE_PROFILES.get(3),
+            "banjo", VOICE_PROFILES.get(4),
+            "bass", VOICE_PROFILES.get(5)
     );
 
     private static final Map<String, Integer> PRIORITIES = Map.ofEntries(
@@ -157,11 +167,21 @@ public class ClientDialogueHandler {
         return -1;
     }
 
-    private static VoiceProfile getVoiceForUuid(UUID uuid) {
-        return voiceCache.computeIfAbsent(uuid, u -> {
-            int hash = u.hashCode();
-            return VOICE_PROFILES.get(Math.abs(hash) % VOICE_PROFILES.size());
-        });
+    private static VoiceProfile resolveVoice(UUID speakerUuid) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getUUID().equals(speakerUuid)) {
+            String chosen = RoseloguesConfig.CLIENT.voiceType.get().toLowerCase(Locale.ROOT).trim();
+            VoiceProfile custom = NAMED_VOICES.get(chosen);
+            float customPitch = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
+            if (custom != null) {
+                return customPitch > 0.0f ? new VoiceProfile(custom.sound(), customPitch) : custom;
+            }
+            if (customPitch > 0.0f) {
+                VoiceProfile auto = voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.abs(u.hashCode()) % VOICE_PROFILES.size()));
+                return new VoiceProfile(auto.sound(), customPitch);
+            }
+        }
+        return voiceCache.computeIfAbsent(speakerUuid, u -> VOICE_PROFILES.get(Math.abs(u.hashCode()) % VOICE_PROFILES.size()));
     }
 
     private static boolean canClientTrigger(String key, long cooldownMs) {
@@ -176,6 +196,9 @@ public class ClientDialogueHandler {
 
     private static void say(String category) {
         if (!RoseloguesConfig.CLIENT.enabled.get()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.isUnderWater()) return;
+
         int p = PRIORITIES.getOrDefault(category, 1);
         if ((currentDialogue != null && currentDialogue.priority >= p) || (currentDialogue == null && 5 > p && cooldownUntil > System.currentTimeMillis())) {
             return;
@@ -185,6 +208,12 @@ public class ClientDialogueHandler {
     }
     public static void onBroadcastReceived(String category, String speakerName, UUID speakerUuid) {
         if (!RoseloguesConfig.CLIENT.enabled.get()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            Player speaker = mc.level.getPlayerByUUID(speakerUuid);
+            if (speaker != null && speaker.isUnderWater()) return;
+        }
+
         int p = PRIORITIES.getOrDefault(category, 1);
         if (currentDialogue != null && currentDialogue.priority >= p) return;
 
@@ -195,15 +224,17 @@ public class ClientDialogueHandler {
         } else if ("en".equalsIgnoreCase(mode)) {
             lang = "en";
         } else {
-            Minecraft mc = Minecraft.getInstance();
             String langCode = mc.getLanguageManager().getSelected();
             lang = (langCode != null && langCode.equalsIgnoreCase("ru_ru")) ? "ru" : "en";
         }
 
         String phrase = PhraseManager.pickPhrase(lang, category);
+        if ((phrase == null || phrase.isEmpty()) && "totem_last".equals(category)) {
+            phrase = PhraseManager.pickPhrase(lang, "totem_used");
+        }
         if (phrase == null || phrase.isEmpty()) return;
 
-        currentDialogue = new ActiveDialogue(speakerName, speakerUuid, getVoiceForUuid(speakerUuid), p, phrase);
+        currentDialogue = new ActiveDialogue(speakerName, speakerUuid, resolveVoice(speakerUuid), p, phrase);
     }
 
     @SubscribeEvent
@@ -219,6 +250,14 @@ public class ClientDialogueHandler {
         if (player == null || mc.level == null) return;
 
         initModHooks();
+
+        if (player.isUnderWater()) {
+            if (currentDialogue != null && currentDialogue.speakerUuid.equals(player.getUUID())) {
+                currentDialogue = null;
+            }
+            wasRightClickDown = mc.options.keyUse.isDown();
+            return;
+        }
 
         boolean rDown = mc.options.keyUse.isDown();
         if (rDown && !wasRightClickDown && player.isCrouching()
@@ -243,8 +282,7 @@ public class ClientDialogueHandler {
                 int curT = getPlayerThirst(player);
                 if (curT >= 0) {
                     if (lastThirst != -1 && curT > lastThirst && System.currentTimeMillis() > handBlockUntil) {
-                        double drinkChance = RoseloguesConfig.CLIENT.chanceDrink.get();
-                        if (drinkChance > ThreadLocalRandom.current().nextDouble() && canClientTrigger("drink", 45000L)) {
+                        if (canClientTrigger("drink", 45000L)) {
                             say("drink");
                         }
                     } else if (6 >= curT && canClientTrigger("thirst", 180000L)) {
