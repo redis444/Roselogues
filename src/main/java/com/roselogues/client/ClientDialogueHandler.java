@@ -149,7 +149,7 @@ public class ClientDialogueHandler {
             Map.entry("heat", 3), Map.entry("poison", 3), Map.entry("dimension_nether", 3),
             Map.entry("dimension_end", 3), Map.entry("attack", 3), Map.entry("sniper_hit", 3),
             Map.entry("fall", 3),
-            Map.entry("ally_death", 4),
+            Map.entry("ally_death", 4), Map.entry("vial_revive", 4),
             Map.entry("victory", 4), Map.entry("boss_kill", 4), Map.entry("warden_darkness", 4),
             Map.entry("item_broken", 4), Map.entry("magic", 4), Map.entry("explosion", 4),
             Map.entry("fire", 4), Map.entry("drown", 4), Map.entry("hurt", 4),
@@ -299,15 +299,14 @@ public class ClientDialogueHandler {
         worldDialogues.clear();
         voiceCache.clear();
         clientTriggerCooldowns.clear();
+        WorldDialogueRenderer.clearCache();
         syncVoiceToServer();
 
         if (envTask != null) envTask.cancel(false);
-        envTask = ENV_SCHEDULER.scheduleAtFixedRate(() -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.level != null && mc.player != null) {
-                mc.execute(ClientDialogueHandler::scanEnvironment);
-            }
-        }, 2500L, 2500L, TimeUnit.MILLISECONDS);
+        envTask = ENV_SCHEDULER.scheduleAtFixedRate(
+                () -> Minecraft.getInstance().execute(ClientDialogueHandler::scanEnvironment),
+                2500L, 2500L, TimeUnit.MILLISECONDS
+        );
     }
 
     @SubscribeEvent
@@ -320,6 +319,7 @@ public class ClientDialogueHandler {
         worldDialogues.clear();
         voiceCache.clear();
         clientTriggerCooldowns.clear();
+        WorldDialogueRenderer.clearCache();
     }
 
     @SubscribeEvent
