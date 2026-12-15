@@ -935,4 +935,20 @@ public class ServerDialogueHandler {
         WAS_STUCK.clear();
         LAST_BANTER_TOPIC = -1;
     }
+    private static Integer getServerThirstLevel(ServerPlayer player) {
+        if (!THIRST_MOD_LOADED || thirstReflectState == ReflectState.FAILED) return null;
+        try {
+            if (serverGetThirstMethod == null) {
+                Class<?> helperCls = Class.forName("cn.mlus.thirst.api.ThirstHelper");
+                serverGetThirstMethod = helperCls.getMethod("getThirst", Player.class);
+                thirstReflectState = ReflectState.READY;
+            }
+            Object val = serverGetThirstMethod.invoke(null, player);
+            return (val instanceof Number n) ? n.intValue() : null;
+        } catch (Throwable t) {
+            thirstReflectState = ReflectState.FAILED;
+            LOGGER.warn("Roselogues: ThirstHelper.getThirst unavailable on 1.21.1, disabling thirst triggers.", t);
+            return null;
+        }
+    }
 }
