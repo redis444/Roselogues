@@ -79,7 +79,7 @@ public class ClientConfigPreview {
     }
 
     private static void play(Screen s) {
-        String vt = RoseloguesConfig.CLIENT.voiceType.get();
+        String vt = RoseloguesConfig.CLIENT.voiceType.get().name();
         List<AbstractWidget> list = new ArrayList<>();
         walk(s, list, 0);
         for (AbstractWidget w : list) {
