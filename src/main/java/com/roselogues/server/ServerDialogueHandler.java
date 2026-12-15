@@ -874,9 +874,6 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
-            tryTriggerDialogue(player, "scuba_dive");
-            return;
-        }
         if (!event.getTo().isEmpty() && event.getSlot().isArmor()) {
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(event.getTo().getItem());
             tryTriggerDialogue(player, "equip_item", itemId);

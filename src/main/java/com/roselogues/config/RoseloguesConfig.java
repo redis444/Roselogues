@@ -46,7 +46,7 @@ public class RoseloguesConfig {
     }
 
     public static final Map<String, String> MOD_REQUIRED_TRIGGERS = Map.of(
-            "thirst", "thirst", "heat", "cold_sweat", "cool_down", "cold_sweat",
+            "thirst", "thirst", "heat", "cold_sweat", "cool_down", "cold_sweat"
     );
 
     public static final List<String> ALL_TRIGGERS = List.of(
