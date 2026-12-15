@@ -255,21 +255,6 @@
                                    "That totem just saved your skin!",
                                    "Be careful, you won\u0027t always have a spare!"
                                ],
-               "vial_revive":  [
-                                   "Welcome back to the living!",
-                                   "On your feet, we\u0027re not done yet!",
-                                   "Don\u0027t die on me again!"
-                               ],
-               "vial_miss":  [
-                                 "Well, that was a total waste...",
-                                 "Nobody there. Good job, me.",
-                                 "Oops, wasted a perfectly good vial."
-                             ],
-               "scuba_dive":  [
-                                  "Scuba gear holding steady.",
-                                  "Good thing I brought my diving helmet!",
-                                  "Breathing fine down here."
-                              ],
                "hurt_cynic":  [
                                   "Of course that hit me. Why wouldn\u0027t it.",
                                   "Wonderful, just what I needed."
@@ -1008,21 +993,6 @@
                                    "Этот тотем спас тебе шкуру!",
                                    "Осторожнее, запасных вечно не хватит!"
                                ],
-               "vial_revive":  [
-                                   "С возвращением в мир живых!",
-                                   "На ноги, мы ещё не закончили!",
-                                   "Больше так не умирай!"
-                               ],
-               "vial_miss":  [
-                                 "Зря только склянку перевёл...",
-                                 "Никого. Отличный бросок, ничего не скажешь.",
-                                 "Мда, в пустоту выкинул..."
-                             ],
-               "scuba_dive":  [
-                                  "Акваланг работает отлично.",
-                                  "Хорошо, что надел водолазный шлем!",
-                                  "Под водой дышится спокойно."
-                              ],
                "hurt_cynic":  [
                                   "Ну конечно, прилетело именно в меня.",
                                   "Замечательно, только этого не хватало."

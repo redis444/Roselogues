@@ -2,7 +2,7 @@ package com.roselogues.config;
 
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,18 +47,14 @@ public class RoseloguesConfig {
 
     public static final Map<String, String> MOD_REQUIRED_TRIGGERS = Map.of(
             "thirst", "thirst", "heat", "cold_sweat", "cool_down", "cold_sweat",
-            "scuba_dive", "scuba_gear", "handover_give", "handoveryouritems",
-            "reply_handover", "handoveryouritems", "vial_revive", "vialofrevival", "vial_miss", "vialofrevival"
     );
 
     public static final List<String> ALL_TRIGGERS = List.of(
             "totem_last", "totem_used", "low_hp", "call_help", "hurt", "fall", "fire",
             "explosion", "magic", "attack", "attack_passive", "sniper_hit",
             "friendly_fire_attack", "friendly_fire_hurt", "victory", "boss_kill",
-            "item_broken", "ally_death", "ally_kill", "vial_revive", "vial_miss",
             "rare_ore", "loot_chest", "eat", "eat_bad", "drink", "hand",
             "thirst", "hunger", "darkness", "warden_darkness", "poison",
-            "freeze", "warm_up", "heat", "cool_down", "stuck", "scuba_dive",
             "fishing", "tame", "weather_rain", "weather_thunder",
             "dimension_nether", "dimension_end", "dimension_overworld",
             "raid_start", "raid_start_solo", "raid_victory", "raid_victory_solo",
@@ -102,7 +98,6 @@ public class RoseloguesConfig {
         public final ModConfigSpec.IntValue replyDelayMinMs;
         public final ModConfigSpec.IntValue replyDelayMaxMs;
         public final ModConfigSpec.BooleanValue enableRoseGoldLore;
-        public final ModConfigSpec.BooleanValue allowUnderwaterSpeechWithoutScuba;
         public final ModConfigSpec.ConfigValue<List<? extends String>> valuableOres;
         public final ModConfigSpec.ConfigValue<List<? extends String>> bossEntities;
 
@@ -125,7 +120,6 @@ public class RoseloguesConfig {
             replyDelayMinMs = builder.translation("roselogues.config.replyDelayMinMs").defineInRange("replyDelayMinMs", 1500, 500, 10000);
             replyDelayMaxMs = builder.translation("roselogues.config.replyDelayMaxMs").defineInRange("replyDelayMaxMs", 3500, 500, 15000);
             enableRoseGoldLore = builder.translation("roselogues.config.enable_rosegold_lore").define("enable_rosegold_lore", false);
-            allowUnderwaterSpeechWithoutScuba = builder.translation("roselogues.config.general.allowUnderwaterSpeechWithoutScuba").define("allowUnderwaterSpeechWithoutScuba", false);
             valuableOres = builder.translation("roselogues.config.valuableOres").defineListAllowEmpty("valuableOres",
                     List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:emerald_ore", "minecraft:deepslate_emerald_ore", "minecraft:ancient_debris"),
                     o -> o instanceof String);

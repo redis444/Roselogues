@@ -98,33 +98,19 @@ public class ServerDialogueHandler {
     private static volatile int serverSessionId = 0;
 
     private record PlayerProfile(String voiceType, float voicePitch, String personality) {}
-
-    private static class VialImpact {
-        final UUID throwerUuid;
-        final ResourceLocation dim;
-        final double x, y, z;
-        final long expiresAtMs;
-        volatile boolean revivedSomeone = false;
-
-        VialImpact(UUID throwerUuid, ResourceLocation dim, double x, double y, double z, long expiresAtMs) {
-            this.throwerUuid = throwerUuid; this.dim = dim; this.x = x; this.y = y; this.z = z; this.expiresAtMs = expiresAtMs;
-        }
     }
     private static final boolean COLD_SWEAT_LOADED = ModList.get().isLoaded("cold_sweat");
     private static final boolean THIRST_MOD_LOADED = ModList.get().isLoaded("thirst");
-    private static final boolean VIAL_MOD_LOADED = ModList.get().isLoaded("vialofrevival");
+    
     private static final boolean HANDOVER_MOD_LOADED = ModList.get().isLoaded("handoveryouritems");
-    private static final boolean SCUBA_MOD_LOADED = ModList.get().isLoaded("scuba_gear");
+    
 
-    private static volatile Item cachedScubaHelmet = null;
-    private static boolean scubaItemChecked = false;
 
     private static final PlayerProfile DEFAULT_PROFILE = new PlayerProfile("auto", 0.0f, "default");
     private static final Map<UUID, PlayerProfile> playerProfiles = new ConcurrentHashMap<>();
     private static final Map<UUID, Map<String, Long>> playerCooldowns = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, String> weatherStateByDim = new ConcurrentHashMap<>();
     private static final Map<String, String> raidStateById = new ConcurrentHashMap<>();
-    private static final List<VialImpact> recentVialImpacts = new ArrayList<>();
 
     private static final Map<UUID, Long> GROUP_BANTER_CD = new ConcurrentHashMap<>(); private static final Map<ResourceLocation, Long> WORLD_BANTER_LOCK_UNTIL = new ConcurrentHashMap<>();
     private static volatile int LAST_BANTER_TOPIC = -1;
@@ -170,13 +156,11 @@ public class ServerDialogueHandler {
     private static final Set<String> COMBAT_KEYS = Set.of(
             "totem_last", "totem_used", "low_hp", "call_help", "hurt", "fall", "fire",
             "explosion", "magic", "attack", "attack_passive", "sniper_hit", "friendly_fire_attack", "friendly_fire_hurt",
-            "victory", "boss_kill", "item_broken", "ally_death", "ally_kill", "vial_revive",
             "raid_start", "raid_start_solo", "raid_victory", "raid_victory_solo", "raid_defeat", "raid_defeat_solo"
     );
 
     public static final Set<String> CRITICAL_KEYS = Set.of(
             "totem_last", "totem_used", "low_hp", "call_help", "ally_death", "ally_kill",
-            "vial_revive", "raid_start", "raid_start_solo", "raid_victory", "raid_victory_solo", "raid_defeat", "raid_defeat_solo"
     );
 
     private static final Map<String, String> REPLY_TRIGGERS = Map.ofEntries(
@@ -192,20 +176,11 @@ public class ServerDialogueHandler {
             "minecraft:rotten_flesh", "minecraft:spider_eye", "minecraft:poisonous_potato", "minecraft:pufferfish",
             "minecraft:chicken", "minecraft:beef", "minecraft:porkchop", "minecraft:mutton", "minecraft:rabbit", "minecraft:cod", "minecraft:salmon"
     );
-    public static boolean hasScubaHelmetEquipped(Player player) {
-        if (!SCUBA_MOD_LOADED || player == null) return false;
-        if (!scubaItemChecked) {
-            scubaItemChecked = true;
-            cachedScubaHelmet = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("scuba_gear", "scuba_helmet"));
-        }
-        if (cachedScubaHelmet == null || cachedScubaHelmet == Items.AIR) return false;
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(cachedScubaHelmet);
     }
 
     public static boolean canSpeakUnderwater(Player player) {
         if (!player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) return true;
-        if (RoseloguesConfig.COMMON.allowUnderwaterSpeechWithoutScuba.get()) return true;
-        return hasScubaHelmetEquipped(player);
+        return RoseloguesConfig.COMMON.allowUnderwaterSpeech.get();
     }
 
     private static boolean areAllies(Player a, Player b) {
@@ -537,27 +512,10 @@ public class ServerDialogueHandler {
             });
         }
     }
-
-    @SubscribeEvent
-    public static void onVialEntityLeave(EntityLeaveLevelEvent event) {
-        if (!VIAL_MOD_LOADED || event.getLevel().isClientSide()) return;
-        if (event.getEntity().getRemovalReason() != net.minecraft.world.entity.Entity.RemovalReason.DISCARDED && event.getEntity().getRemovalReason() != net.minecraft.world.entity.Entity.RemovalReason.KILLED) return;
-        if (!(event.getEntity() instanceof Projectile proj) || !(proj.getOwner() instanceof ServerPlayer thrower)) return;
-
-        ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(proj.getType());
-        if (entityId != null && "vialofrevival".equals(entityId.getNamespace())) {
-            long now = System.currentTimeMillis();
-            VialImpact impact = new VialImpact(thrower.getUUID(), event.getLevel().dimension().location(), proj.getX(), proj.getY(), proj.getZ(), now + 550L);
-            synchronized (recentVialImpacts) {
-                recentVialImpacts.removeIf(v -> now >= v.expiresAtMs);
-                recentVialImpacts.add(impact);
-            }
             MinecraftServer server = thrower.getServer();
             if (server != null) {
                 scheduleOnServerThread(server, 600L, () -> {
                     boolean shouldTriggerMiss;
-                    synchronized (recentVialImpacts) {
-                        recentVialImpacts.remove(impact);
                         shouldTriggerMiss = !impact.revivedSomeone;
                     }
                     if (shouldTriggerMiss) {
@@ -577,11 +535,8 @@ public class ServerDialogueHandler {
         ResourceLocation dim = revived.level().dimension().location();
         UUID reviverUuid = null;
 
-        synchronized (recentVialImpacts) {
-            recentVialImpacts.removeIf(v -> now >= v.expiresAtMs);
             VialImpact best = null;
             double bestDistSq = 256.0;
-            for (VialImpact impact : recentVialImpacts) {
                 if (impact.revivedSomeone || !impact.dim.equals(dim) || impact.throwerUuid.equals(revived.getUUID())) continue;
                 double dx = revived.getX() - impact.x, dy = revived.getY() - impact.y, dz = revived.getZ() - impact.z;
                 double dSq = dx * dx + dy * dy + dz * dz;
@@ -593,7 +548,6 @@ public class ServerDialogueHandler {
             if (best != null) {
                 best.revivedSomeone = true;
                 reviverUuid = best.throwerUuid;
-                recentVialImpacts.remove(best);
             }
         }
 
@@ -941,10 +895,7 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
-        if (SCUBA_MOD_LOADED && event.getSlot() == EquipmentSlot.HEAD && hasScubaHelmetEquipped(player) && player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) {
-            tryTriggerDialogue(player, "scuba_dive");
-            return;
-        }
+        
         if (!event.getTo().isEmpty() && event.getSlot().isArmor()) {
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(event.getTo().getItem());
             tryTriggerDialogue(player, "equip_item", itemId);
@@ -980,11 +931,6 @@ public class ServerDialogueHandler {
 
     @SubscribeEvent
     public static void onLivingBreathe(LivingBreatheEvent event) {
-        if (!SCUBA_MOD_LOADED) return;
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
-        if (player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value()) && hasScubaHelmetEquipped(player)) {
-            tryTriggerDialogue(player, "scuba_dive");
-        }
     }
 
     @SubscribeEvent
@@ -1019,7 +965,6 @@ public class ServerDialogueHandler {
             weatherStateByDim.remove(dimLoc); WORLD_BANTER_LOCK_UNTIL.remove(dimLoc);
             String prefix = dimLoc.toString() + ":";
             raidStateById.keySet().removeIf(k -> k.startsWith(prefix));
-            synchronized (recentVialImpacts) { recentVialImpacts.removeIf(v -> v.dim.equals(dimLoc)); }
         }
     }
 
@@ -1042,6 +987,5 @@ public class ServerDialogueHandler {
         WAS_IN_DARKNESS.clear(); LAST_HAND_DRINK_MS.clear();
         WAS_STUCK.clear();
         LAST_BANTER_TOPIC = -1;
-        synchronized (recentVialImpacts) { recentVialImpacts.clear(); }
     }
 }
