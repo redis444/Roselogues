@@ -196,7 +196,7 @@ public class ServerDialogueHandler {
         if (!SCUBA_MOD_LOADED || player == null) return false;
         if (!scubaItemChecked) {
             scubaItemChecked = true;
-            cachedScubaHelmet = BuiltInRegistries.ITEM.getValue(ResourceLocation.fromNamespaceAndPath("scuba_gear", "scuba_helmet"));
+            cachedScubaHelmet = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("scuba_gear", "scuba_helmet"));
         }
         if (cachedScubaHelmet == null || cachedScubaHelmet == Items.AIR) return false;
         return player.getItemBySlot(EquipmentSlot.HEAD).is(cachedScubaHelmet);
