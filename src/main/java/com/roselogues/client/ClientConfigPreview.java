@@ -20,49 +20,83 @@ import java.util.*;
 public class ClientConfigPreview {
     private static final Random RND = new Random();
     private static Button voiceBtn, colorBtn;
-    private static EditBox colorBox;
     private static SoundEvent snd;
     private static float pitch = 1f, vol = 0.65f;
     private static int step = 2, notesLeft = 0, ticks = 0;
 
     @SubscribeEvent
     public static void onInit(ScreenEvent.Init.Post e) {
-        voiceBtn = null; colorBtn = null; colorBox = null;
+        voiceBtn = null; colorBtn = null;
         Screen s = e.getScreen();
         if (!s.getClass().getName().contains("Config")) return;
-        String t = s.getTitle().getString().toLowerCase(Locale.ROOT);
+        String title = s.getTitle().getString().toLowerCase(Locale.ROOT);
+        if (!title.contains("roselogues")) return;
+
+        int gt = title.lastIndexOf('>');
+        String section = gt >= 0 ? title.substring(gt + 1).trim() : title;
+        boolean isVoice = section.equals("voice") || section.equals("\u0433\u043e\u043b\u043e\u0441");
+        boolean isSub = section.equals("subtitles") || section.equals("\u0441\u0443\u0431\u0442\u0438\u0442\u0440\u044b");
+
         List<AbstractWidget> list = new ArrayList<>();
         walk(s, list, 0);
-        boolean isVoice = t.contains("voice") || t.contains("\u0433\u043e\u043b\u043e\u0441");
-        boolean isSub = t.contains("subtitle") || t.contains("\u0441\u0443\u0431\u0442\u0438\u0442\u0440");
-        AbstractWidget done = null;
+        AbstractWidget rightMostBottom = null;
         for (AbstractWidget w : list) {
-            String m = w.getMessage().getString().toLowerCase(Locale.ROOT);
-            if (w.getY() >= s.height - 40 && (m.contains("done") || m.contains("save") || m.contains("\u0433\u043e\u0442\u043e\u0432\u043e"))) done = w;
-            if (w instanceof EditBox eb && (eb.getValue().trim().startsWith("#") || isSub)) colorBox = eb;
-            if (m.contains("voice") || m.contains("\u0433\u043e\u043b\u043e\u0441")) isVoice = true;
+            if (w.getY() >= s.height - 40 && (rightMostBottom == null || w.getX() > rightMostBottom.getX())) rightMostBottom = w;
         }
+
         if (isVoice) {
             boolean ru = Minecraft.getInstance().getLanguageManager().getSelected().startsWith("ru");
-            int x = done != null ? Math.min(s.width - 84, done.getX() + done.getWidth() + 8) : s.width / 2 + 108;
-            int y = done != null ? done.getY() : s.height - 28;
-            voiceBtn = Button.builder(Component.literal(ru ? "\u25b6 \u0413\u043e\u043b\u043e\u0441" : "\u25b6 Voice"), b -> play(s)).bounds(x, y, 76, 20).build();
+            int y = rightMostBottom != null ? rightMostBottom.getY() : s.height - 26;
+            int x = rightMostBottom != null ? Math.min(s.width - 78, rightMostBottom.getX() + rightMostBottom.getWidth() + 6) : s.width - 82;
+            voiceBtn = Button.builder(Component.literal(ru ? "\u25b6 \u0413\u043e\u043b\u043e\u0441" : "\u25b6 Voice"), b -> play(s)).bounds(x, y, 72, 20).build();
             e.addListener(voiceBtn);
         }
-        if (colorBox != null) {
-            EditBox b = colorBox;
-            colorBtn = Button.builder(Component.empty(), btn -> b.setValue(String.format("#%02X%02X%02X", 90 + RND.nextInt(166), 90 + RND.nextInt(166), 90 + RND.nextInt(166))))
-                    .bounds(Math.max(4, b.getX() - 24), b.getY(), 20, b.getHeight()).build();
+        if (isSub) {
+            colorBtn = Button.builder(Component.empty(), btn -> {}).bounds(-100, -100, 20, 20).build();
             e.addListener(colorBtn);
+        }
+    }
+
+    private static EditBox findHexBox(Screen s) {
+        List<AbstractWidget> list = new ArrayList<>();
+        walk(s, list, 0);
+        for (AbstractWidget w : list) {
+            if (w instanceof EditBox eb && eb.getValue().trim().startsWith("#")) return eb;
+        }
+        return null;
+    }
+
+    @SubscribeEvent
+    public static void onMousePre(ScreenEvent.MouseButtonPressed.Pre e) {
+        if (e.getButton() != 0) return;
+        double mx = e.getMouseX(), my = e.getMouseY();
+        if (colorBtn != null && colorBtn.visible && colorBtn.isMouseOver(mx, my)) {
+            EditBox box = findHexBox(e.getScreen());
+            if (box != null) {
+                box.setValue(String.format("#%02X%02X%02X", 90 + RND.nextInt(166), 90 + RND.nextInt(166), 90 + RND.nextInt(166)));
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                e.setCanceled(true);
+            }
+        } else if (voiceBtn != null && voiceBtn.isMouseOver(mx, my)) {
+            play(e.getScreen());
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            e.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onRender(ScreenEvent.Render.Post e) {
-        if (colorBtn == null || colorBox == null) return;
-        colorBtn.setX(Math.max(4, colorBox.getX() - 24));
-        colorBtn.setY(colorBox.getY());
-        String hex = colorBox.getValue().trim().replace("#", "");
+        if (colorBtn == null) return;
+        Screen s = e.getScreen();
+        EditBox box = findHexBox(s);
+        if (box == null || box.getY() < 32 || box.getY() > s.height - 36) {
+            colorBtn.visible = false;
+            return;
+        }
+        colorBtn.visible = true;
+        colorBtn.setX(Math.max(4, box.getX() - 24));
+        colorBtn.setY(box.getY());
+        String hex = box.getValue().trim().replace("#", "");
         if (hex.length() == 3) hex = "" + hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
         int rgb = 0xFFFFFF;
         try { if (hex.length() == 6) rgb = Integer.parseInt(hex, 16) & 0xFFFFFF; } catch (Exception ignored) {}
