@@ -506,7 +506,6 @@ public class ServerDialogueHandler {
     }
 
     @SubscribeEvent
-    @SubscribeEvent
     public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
         if (event.getItem().has(DataComponents.FOOD)) {
@@ -579,7 +578,7 @@ public class ServerDialogueHandler {
         }
     }
     @SubscribeEvent
-    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+    public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         int session = ++serverSessionId;
         scheduleStatusLoop(server, session);
@@ -907,7 +906,7 @@ public class ServerDialogueHandler {
     }
 
     @SubscribeEvent
-    public static void onLevelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+    public static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel sl) {
             ResourceLocation dimLoc = sl.dimension().location();
             weatherStateByDim.remove(dimLoc); WORLD_BANTER_LOCK_UNTIL.remove(dimLoc);
