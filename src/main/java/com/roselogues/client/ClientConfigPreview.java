@@ -79,7 +79,7 @@ public class ClientConfigPreview {
     }
 
     private static void play(Screen s) {
-        String vt = RoseloguesConfig.CLIENT.cachedVoiceType;
+        String vt = RoseloguesConfig.CLIENT.voiceType.get();
         List<AbstractWidget> list = new ArrayList<>();
         walk(s, list, 0);
         for (AbstractWidget w : list) {
@@ -96,9 +96,9 @@ public class ClientConfigPreview {
             case "xylophone" -> SoundEvents.NOTE_BLOCK_XYLOPHONE; case "banjo" -> SoundEvents.NOTE_BLOCK_BANJO;
             case "bass" -> SoundEvents.NOTE_BLOCK_BASS; default -> SoundEvents.NOTE_BLOCK_HARP;
         }).value();
-        pitch = Math.max(0.5f, Math.min(2f, RoseloguesConfig.CLIENT.cachedVoicePitch));
-        vol = Math.max(0.05f, Math.min(2f, RoseloguesConfig.CLIENT.cachedVoiceVolume));
-        step = Math.max(1, Math.min(6, RoseloguesConfig.CLIENT.cachedTypingSpeedTicks));
+        pitch = Math.max(0.5f, Math.min(2f, RoseloguesConfig.CLIENT.voicePitch.get().floatValue()));
+        vol = Math.max(0.05f, Math.min(2f, RoseloguesConfig.CLIENT.voiceVolume.get().floatValue()));
+        step = Math.max(1, Math.min(6, RoseloguesConfig.CLIENT.typingSpeedTicks.get()));
         notesLeft = 6; ticks = step;
     }
 
