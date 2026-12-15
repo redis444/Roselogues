@@ -1,8 +1,8 @@
 package com.roselogues.config;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,10 +15,10 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public class RoseloguesConfig {
-    public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec COMMON_SPEC;
     public static final Common COMMON;
 
-    public static final ForgeConfigSpec CLIENT_SPEC;
+    public static final ModConfigSpec CLIENT_SPEC;
     public static final Client CLIENT;
 
     public enum LanguageMode { AUTO, EN, RU }
@@ -83,37 +83,37 @@ public class RoseloguesConfig {
 
     static {
         PhraseManager.loadDefaults();
-        ForgeConfigSpec.Builder commonBuilder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder commonBuilder = new ModConfigSpec.Builder();
         COMMON = new Common(commonBuilder);
         COMMON_SPEC = commonBuilder.build();
 
-        ForgeConfigSpec.Builder clientBuilder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
         CLIENT = new Client(clientBuilder);
         CLIENT_SPEC = clientBuilder.build();
     }
     public static class Common {
-        public final ForgeConfigSpec.DoubleValue hearRadius;
-        public final ForgeConfigSpec.IntValue globalCombatCooldownMs;
-        public final ForgeConfigSpec.IntValue globalPeaceCooldownMs;
-        public final ForgeConfigSpec.IntValue globalReplyCooldownMs;
-        public final ForgeConfigSpec.BooleanValue treatAllPlayersAsAllies;
-        public final ForgeConfigSpec.BooleanValue enableMultiplayerReplies;
-        public final ForgeConfigSpec.IntValue maxBanterTurns;
-        public final ForgeConfigSpec.IntValue replyDelayMinMs;
-        public final ForgeConfigSpec.IntValue replyDelayMaxMs;
-        public final ForgeConfigSpec.BooleanValue enableRoseGoldLore;
-        public final ForgeConfigSpec.BooleanValue allowUnderwaterSpeechWithoutScuba;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> valuableOres;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> bossEntities;
+        public final ModConfigSpec.DoubleValue hearRadius;
+        public final ModConfigSpec.IntValue globalCombatCooldownMs;
+        public final ModConfigSpec.IntValue globalPeaceCooldownMs;
+        public final ModConfigSpec.IntValue globalReplyCooldownMs;
+        public final ModConfigSpec.BooleanValue treatAllPlayersAsAllies;
+        public final ModConfigSpec.BooleanValue enableMultiplayerReplies;
+        public final ModConfigSpec.IntValue maxBanterTurns;
+        public final ModConfigSpec.IntValue replyDelayMinMs;
+        public final ModConfigSpec.IntValue replyDelayMaxMs;
+        public final ModConfigSpec.BooleanValue enableRoseGoldLore;
+        public final ModConfigSpec.BooleanValue allowUnderwaterSpeechWithoutScuba;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> valuableOres;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> bossEntities;
 
-        public final Map<String, ForgeConfigSpec.BooleanValue> triggerEnabled = new HashMap<>();
-        public final Map<String, ForgeConfigSpec.DoubleValue> triggerChances = new HashMap<>();
-        public final Map<String, ForgeConfigSpec.IntValue> triggerCooldowns = new HashMap<>();
+        public final Map<String, ModConfigSpec.BooleanValue> triggerEnabled = new HashMap<>();
+        public final Map<String, ModConfigSpec.DoubleValue> triggerChances = new HashMap<>();
+        public final Map<String, ModConfigSpec.IntValue> triggerCooldowns = new HashMap<>();
 
         private volatile Set<String> cachedValuableOres = Set.of();
         private volatile Set<String> cachedBossEntities = Set.of();
 
-        public Common(ForgeConfigSpec.Builder builder) {
+        public Common(ModConfigSpec.Builder builder) {
             builder.translation("roselogues.config.category.general").push("general");
             hearRadius = builder.translation("roselogues.config.hearRadius").defineInRange("hearRadius", 24.0, 1.0, 64.0);
             globalCombatCooldownMs = builder.translation("roselogues.config.globalCombatCooldownMs").defineInRange("globalCombatCooldownMs", 7000, 0, 120000);
@@ -179,17 +179,17 @@ public class RoseloguesConfig {
         }
 
         public boolean isTriggerEnabled(String key) {
-            ForgeConfigSpec.BooleanValue v = triggerEnabled.get(key);
+            ModConfigSpec.BooleanValue v = triggerEnabled.get(key);
             return v != null && v.get();
         }
 
         public double getChance(String key) {
-            ForgeConfigSpec.DoubleValue v = triggerChances.get(key);
+            ModConfigSpec.DoubleValue v = triggerChances.get(key);
             return v != null ? v.get() : 1.0;
         }
 
         public long getCooldownMs(String key) {
-            ForgeConfigSpec.IntValue v = triggerCooldowns.get(key);
+            ModConfigSpec.IntValue v = triggerCooldowns.get(key);
             return v != null ? v.get() : 15000L;
         }
 
@@ -208,36 +208,36 @@ public class RoseloguesConfig {
     public static class Client {
         public static final boolean TEXT_ANIMATOR_LOADED = ModList.get().isLoaded("textanimator");
 
-        public final ForgeConfigSpec.BooleanValue enableInSingleplayer;
-        public final ForgeConfigSpec.BooleanValue enableInMultiplayer;
-        public final ForgeConfigSpec.EnumValue<LanguageMode> languageMode;
-        public final ForgeConfigSpec.EnumValue<Personality> personality;
+        public final ModConfigSpec.BooleanValue enableInSingleplayer;
+        public final ModConfigSpec.BooleanValue enableInMultiplayer;
+        public final ModConfigSpec.EnumValue<LanguageMode> languageMode;
+        public final ModConfigSpec.EnumValue<Personality> personality;
 
-        public final ForgeConfigSpec.EnumValue<VoiceType> voiceType;
-        public final ForgeConfigSpec.DoubleValue voicePitch;
-        public final ForgeConfigSpec.DoubleValue voiceVolume;
-        public final ForgeConfigSpec.IntValue typingSpeedTicks;
-        public final ForgeConfigSpec.IntValue soundEveryNChars;
+        public final ModConfigSpec.EnumValue<VoiceType> voiceType;
+        public final ModConfigSpec.DoubleValue voicePitch;
+        public final ModConfigSpec.DoubleValue voiceVolume;
+        public final ModConfigSpec.IntValue typingSpeedTicks;
+        public final ModConfigSpec.IntValue soundEveryNChars;
 
-        public final ForgeConfigSpec.IntValue stayDurationTicks;
-        public final ForgeConfigSpec.ConfigValue<String> subtitleColor;
-        public final ForgeConfigSpec.EnumValue<TextAnimationType> textAnimation;
-        public final ForgeConfigSpec.BooleanValue enableWorldSubtitles;
-        public final ForgeConfigSpec.DoubleValue worldSubtitleHeight;
-        public final ForgeConfigSpec.DoubleValue worldSubtitleScale;
-        public final ForgeConfigSpec.IntValue worldSubtitleDistance;
-        public final ForgeConfigSpec.IntValue ownSubtitleOffsetY;
+        public final ModConfigSpec.IntValue stayDurationTicks;
+        public final ModConfigSpec.ConfigValue<String> subtitleColor;
+        public final ModConfigSpec.EnumValue<TextAnimationType> textAnimation;
+        public final ModConfigSpec.BooleanValue enableWorldSubtitles;
+        public final ModConfigSpec.DoubleValue worldSubtitleHeight;
+        public final ModConfigSpec.DoubleValue worldSubtitleScale;
+        public final ModConfigSpec.IntValue worldSubtitleDistance;
+        public final ModConfigSpec.IntValue ownSubtitleOffsetY;
 
-                public final ForgeConfigSpec.ConfigValue<List<? extends String>> customBiomePhrases;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> customEquipPhrases;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> customCraftPhrases;
-public final ForgeConfigSpec.ConfigValue<List<? extends String>> customOrePhrases;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> customKillPhrases;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> customHurtByPhrases;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> customPassiveAttackPhrases;
+                public final ModConfigSpec.ConfigValue<List<? extends String>> customBiomePhrases;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> customEquipPhrases;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> customCraftPhrases;
+public final ModConfigSpec.ConfigValue<List<? extends String>> customOrePhrases;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> customKillPhrases;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> customHurtByPhrases;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> customPassiveAttackPhrases;
 
-        public final Map<String, ForgeConfigSpec.ConfigValue<List<? extends String>>> phrasesEn = new HashMap<>();
-        public final Map<String, ForgeConfigSpec.ConfigValue<List<? extends String>>> phrasesRu = new HashMap<>();
+        public final Map<String, ModConfigSpec.ConfigValue<List<? extends String>>> phrasesEn = new HashMap<>();
+        public final Map<String, ModConfigSpec.ConfigValue<List<? extends String>>> phrasesRu = new HashMap<>();
 
         private volatile int cachedRgb = 0xFFFFFF;
                 private volatile Map<String, List<String>> cachedBiomeMap = Map.of();
@@ -248,7 +248,7 @@ private volatile Map<String, List<String>> cachedOreMap = Map.of();
         private volatile Map<String, List<String>> cachedHurtByMap = Map.of();
         private volatile Map<String, List<String>> cachedPassiveMap = Map.of();
 
-        public Client(ForgeConfigSpec.Builder builder) {
+        public Client(ModConfigSpec.Builder builder) {
             builder.translation("roselogues.config.category.general").push("general");
             enableInSingleplayer = builder.translation("roselogues.config.enableInSingleplayer").define("enableInSingleplayer", true);
             enableInMultiplayer = builder.translation("roselogues.config.enableInMultiplayer").define("enableInMultiplayer", true);

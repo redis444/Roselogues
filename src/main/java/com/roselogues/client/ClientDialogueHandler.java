@@ -15,9 +15,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.Iterator;
 import java.util.List;
@@ -29,7 +29,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-@Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
 public class ClientDialogueHandler {
 
     private static final Random RNG = new Random();
@@ -304,23 +304,23 @@ public class ClientDialogueHandler {
         String vt = RoseloguesConfig.CLIENT.voiceType.get().name().toLowerCase(Locale.ROOT);
         float vp = RoseloguesConfig.CLIENT.voicePitch.get().floatValue();
         String pers = RoseloguesConfig.CLIENT.personality.get().name().toLowerCase(Locale.ROOT);
-        com.roselogues.network.ModNetwork.CHANNEL.sendToServer(new com.roselogues.network.ClientVoiceSyncPacket(vt, vp, pers));
+        com.roselogues.network.ModNetwork.sendToServer(new com.roselogues.network.ClientVoiceSyncPacket(vt, vp, pers));
     }
 
     @SubscribeEvent
-    public static void onClientLogin(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) { clearAll(Minecraft.getInstance()); WorldDialogueRenderer.clearCache(); syncVoiceToServer(); } @SubscribeEvent public static void onClientClone(net.minecraftforge.client.event.ClientPlayerNetworkEvent.Clone event) { clearAll(Minecraft.getInstance()); WorldDialogueRenderer.clearCache(); }
+    public static void onClientLogin(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) { clearAll(Minecraft.getInstance()); WorldDialogueRenderer.clearCache(); syncVoiceToServer(); } @SubscribeEvent public static void onClientClone(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.Clone event) { clearAll(Minecraft.getInstance()); WorldDialogueRenderer.clearCache(); }
 
     @SubscribeEvent
-    public static void onClientLogout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void onClientLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         clearAll(Minecraft.getInstance());
         WorldDialogueRenderer.clearCache();
         
     }
 
     @SubscribeEvent
-    public static void onConfigReload(net.minecraftforge.fml.event.config.ModConfigEvent.Reloading event) {
+    public static void onConfigReload(net.neoforged.fml.event.config.ModConfigEvent.Reloading event) {
         Minecraft mc = Minecraft.getInstance();
         if (!isDialogueAllowedInCurrentMode(mc)) clearAll(mc);
-        if (event.getConfig().getType() == net.minecraftforge.fml.config.ModConfig.Type.CLIENT) syncVoiceToServer();
+        if (event.getConfig().getType() == net.neoforged.fml.config.ModConfig.Type.CLIENT) syncVoiceToServer();
     }
 }

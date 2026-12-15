@@ -1,43 +1,24 @@
 package com.roselogues.network;
 
-import com.roselogues.RoseloguesMod;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "5";
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(RoseloguesMod.MOD_ID, "main"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
-    );
 
-    public static void register() {
-        int id = 0;
-
-        CHANNEL.messageBuilder(ServerBroadcastPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
-                .decoder(ServerBroadcastPacket::decode)
-                .encoder(ServerBroadcastPacket::encode)
-                .consumerMainThread(ServerBroadcastPacket::handle)
-                .add();
-
-        CHANNEL.messageBuilder(ClientVoiceSyncPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
-                .decoder(ClientVoiceSyncPacket::decode)
-                .encoder(ClientVoiceSyncPacket::encode)
-                .consumerMainThread(ClientVoiceSyncPacket::handle)
-                .add();
+    public static void register(final RegisterPayloadHandlersEvent event) {
+        final PayloadRegistrar registrar = event.registrar("5");
+        registrar.playToClient(ServerBroadcastPacket.TYPE, ServerBroadcastPacket.STREAM_CODEC, ServerBroadcastPacket::handle);
+        registrar.playToServer(ClientVoiceSyncPacket.TYPE, ClientVoiceSyncPacket.STREAM_CODEC, ClientVoiceSyncPacket::handle);
     }
 
-    public static void sendToServer(Object packet) {
-        CHANNEL.sendToServer(packet);
+    public static void sendToServer(CustomPacketPayload packet) {
+        PacketDistributor.sendToServer(packet);
     }
 
-    public static void sendToPlayer(ServerPlayer player, ServerBroadcastPacket packet) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    public static void sendToPlayer(ServerPlayer player, CustomPacketPayload packet) {
+        PacketDistributor.sendToPlayer(player, packet);
     }
 }

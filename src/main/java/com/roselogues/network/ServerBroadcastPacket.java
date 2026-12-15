@@ -1,66 +1,52 @@
 package com.roselogues.network;
 
+import com.roselogues.RoseloguesMod;
 import com.roselogues.client.ClientDialogueHandler;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 
-public class ServerBroadcastPacket {
-    private final String key;
-    private final UUID speakerUuid;
-    private final String voiceType;
-    private final float voicePitch;
-    private final String personality;
-    private final ResourceLocation targetId;
-    private final int phraseIndex;
+public record ServerBroadcastPacket(String key, UUID speakerUuid, String voiceType, float voicePitch,
+                                    String personality, ResourceLocation targetId, int phraseIndex) implements CustomPacketPayload {
 
-    public ServerBroadcastPacket(String key, UUID speakerUuid, String voiceType, float voicePitch,
-                                 String personality, ResourceLocation targetId, int phraseIndex) {
-        this.key = key;
-        this.speakerUuid = speakerUuid;
-        this.voiceType = voiceType != null ? voiceType : "auto";
-        this.voicePitch = voicePitch;
-        this.personality = personality != null ? personality : "default";
-        this.targetId = targetId;
-        this.phraseIndex = phraseIndex;
+    public static final Type<ServerBroadcastPacket> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(RoseloguesMod.MOD_ID, "broadcast"));
+
+    public static final StreamCodec<FriendlyByteBuf, ServerBroadcastPacket> STREAM_CODEC = StreamCodec.of(
+            (buf, msg) -> {
+                buf.writeUtf(msg.key, 64);
+                buf.writeUUID(msg.speakerUuid);
+                buf.writeUtf(msg.voiceType != null ? msg.voiceType : "auto", 32);
+                buf.writeFloat(msg.voicePitch);
+                buf.writeUtf(msg.personality != null ? msg.personality : "default", 32);
+                buf.writeBoolean(msg.targetId != null);
+                if (msg.targetId != null) buf.writeResourceLocation(msg.targetId);
+                buf.writeVarInt(msg.phraseIndex);
+            },
+            buf -> {
+                String k = buf.readUtf(64);
+                UUID id = buf.readUUID();
+                String vt = buf.readUtf(32);
+                float vp = buf.readFloat();
+                String pers = buf.readUtf(32);
+                ResourceLocation tid = buf.readBoolean() ? buf.readResourceLocation() : null;
+                int idx = buf.readVarInt();
+                return new ServerBroadcastPacket(k, id, vt, vp, pers, tid, idx);
+            }
+    );
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 
-    public static void encode(ServerBroadcastPacket msg, FriendlyByteBuf buf) {
-        buf.writeUtf(msg.key, 64);
-        buf.writeUUID(msg.speakerUuid);
-        buf.writeUtf(msg.voiceType, 32);
-        buf.writeFloat(msg.voicePitch);
-        buf.writeUtf(msg.personality, 32);
-        buf.writeBoolean(msg.targetId != null);
-        if (msg.targetId != null) {
-            buf.writeResourceLocation(msg.targetId);
-        }
-        buf.writeVarInt(msg.phraseIndex);
-    }
-
-    public static ServerBroadcastPacket decode(FriendlyByteBuf buf) {
-        String key = buf.readUtf(64);
-        UUID uuid = buf.readUUID();
-        String vType = buf.readUtf(32);
-        float vPitch = buf.readFloat();
-        String pers = buf.readUtf(32);
-        ResourceLocation tId = buf.readBoolean() ? buf.readResourceLocation() : null;
-        int idx = buf.readVarInt();
-        return new ServerBroadcastPacket(key, uuid, vType, vPitch, pers, tId, idx);
-    }
-
-    public static void handle(ServerBroadcastPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                ClientDialogueHandler.onBroadcastReceived(
-                        msg.key, msg.speakerUuid, msg.voiceType, msg.voicePitch,
-                        msg.personality, msg.targetId, msg.phraseIndex
-                )
+    public static void handle(ServerBroadcastPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDialogueHandler.onBroadcastReceived(
+                msg.key, msg.speakerUuid, msg.voiceType, msg.voicePitch,
+                msg.personality, msg.targetId, msg.phraseIndex
         ));
-        ctx.get().setPacketHandled(true);
     }
 }

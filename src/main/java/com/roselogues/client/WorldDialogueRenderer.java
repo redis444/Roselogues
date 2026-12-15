@@ -11,13 +11,13 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RoseloguesMod.MOD_ID, value = Dist.CLIENT)
 public class WorldDialogueRenderer {
 
     private static final class MutablePos {
@@ -87,8 +87,8 @@ public class WorldDialogueRenderer {
 
     private static int getDynamicBottomOffset(Minecraft mc, long nowMs) {
         int barHeight = 39;
-        if (mc.gui instanceof ForgeGui forgeGui) {
-            barHeight = Math.max(forgeGui.leftHeight, forgeGui.rightHeight);
+        if (mc.gui != null) {
+            barHeight = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
         }
         if (mc.gameMode != null && !mc.gameMode.canHurtPlayer()) {
             barHeight = 25;
@@ -98,8 +98,8 @@ public class WorldDialogueRenderer {
     }
 
     @SubscribeEvent
-    public static void onRenderItemNamePre(RenderGuiOverlayEvent.Pre event) {
-        if (event.getOverlay() == VanillaGuiOverlay.ITEM_NAME.type() && !event.isCanceled()) {
+    public static void onRenderItemNamePre(RenderGuiLayerEvent.Pre event) {
+        if (event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME) && !event.isCanceled()) {
             lastItemNameRenderMs = System.currentTimeMillis();
         }
     }
@@ -122,7 +122,7 @@ public class WorldDialogueRenderer {
 
         Camera camera = event.getCamera();
         Vec3 camPos = camera.getPosition();
-        float partialTick = event.getPartialTick();
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
 
         PoseStack poseStack = event.getPoseStack();
         combinedMatrix.set(event.getProjectionMatrix()).mul(poseStack.last().pose());
@@ -167,8 +167,8 @@ public class WorldDialogueRenderer {
         }
     }
     @SubscribeEvent
-    public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
+    public static void onRenderGuiOverlay(RenderGuiLayerEvent.Post event) {
+        if (!event.getName().equals(VanillaGuiLayers.HOTBAR)) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;

@@ -32,30 +32,33 @@ import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.entity.living.AnimalTameEvent;
-import net.minecraftforge.event.entity.living.LivingBreatheEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingUseTotemEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.player.ItemFishedEvent;
-import net.minecraftforge.event.entity.player.AnvilRepairEvent;
-import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.level.ExplosionEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.common.util.TriState;
+
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre;
+import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
+import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -72,7 +75,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
-@Mod.EventBusSubscriber(modid = RoseloguesMod.MOD_ID)
+@EventBusSubscriber(modid = RoseloguesMod.MOD_ID)
 public class ServerDialogueHandler {
     private static volatile int lastObservedTick = -1;
     private static volatile long lastTickAdvanceMs = 0L;
@@ -193,14 +196,14 @@ public class ServerDialogueHandler {
         if (!SCUBA_MOD_LOADED || player == null) return false;
         if (!scubaItemChecked) {
             scubaItemChecked = true;
-            cachedScubaHelmet = ForgeRegistries.ITEMS.getValue(new ResourceLocation("scuba_gear", "scuba_helmet"));
+            cachedScubaHelmet = BuiltInRegistries.ITEM.getValue(ResourceLocation.fromNamespaceAndPath("scuba_gear", "scuba_helmet"));
         }
         if (cachedScubaHelmet == null || cachedScubaHelmet == Items.AIR) return false;
         return player.getItemBySlot(EquipmentSlot.HEAD).is(cachedScubaHelmet);
     }
 
     public static boolean canSpeakUnderwater(Player player) {
-        if (!player.isEyeInFluidType(ForgeMod.WATER_TYPE.get())) return true;
+        if (!player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) return true;
         if (RoseloguesConfig.COMMON.allowUnderwaterSpeechWithoutScuba.get()) return true;
         return hasScubaHelmetEquipped(player);
     }
@@ -245,7 +248,7 @@ public class ServerDialogueHandler {
     }
 
     private static boolean hasUnopenedLootTable(RandomizableContainerBlockEntity container) {
-        return container.saveWithoutMetadata().contains("LootTable");
+        return container.saveWithoutMetadata(container.getLevel().registryAccess()).contains("LootTable");
     }
 
     public static boolean isOffCooldown(Player player, String category, long cooldownMs) {
@@ -428,7 +431,7 @@ public class ServerDialogueHandler {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     private static volatile ReflectState thirstReflectState = ReflectState.UNINITIALIZED;
-    private static Capability<?> serverThirstCap = null;
+    
     private static Method serverGetThirstMethod = null;
     private static final Map<UUID, Integer> LAST_PLAYER_THIRST = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_PLAYER_HUNGER = new ConcurrentHashMap<>();
@@ -465,7 +468,7 @@ public class ServerDialogueHandler {
     private static Integer getServerThirstLevel(ServerPlayer player) {
         if (!THIRST_MOD_LOADED || player == null || thirstReflectState == ReflectState.FAILED) return null;
         try {
-            if (thirstReflectState == ReflectState.UNINITIALIZED) {
+            if (false) {
                 Class<?> capsClass = Class.forName("cn.mlus.thirst.foundation.common.capability.ModCapabilities");
                 serverThirstCap = (Capability<?>) capsClass.getField("PLAYER_THIRST").get(null);
                 if (serverThirstCap == null) throw new IllegalStateException("PLAYER_THIRST capability is null");
@@ -511,7 +514,7 @@ public class ServerDialogueHandler {
 
     private static boolean isBadFood(ItemStack stack, Player player) {
         if (stack.isEmpty()) return false;
-        ResourceLocation regName = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation regName = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (regName != null) {
             String id = regName.toString();
             if (BAD_FOOD_IDS.contains(id) || id.contains("raw_") || id.contains("rotten")) return true;
@@ -521,7 +524,7 @@ public class ServerDialogueHandler {
             if (props != null) {
                 for (var pair : props.getEffects()) {
                     MobEffectInstance inst = pair.getFirst();
-                    if (inst != null && !inst.getEffect().isBeneficial()) return true;
+                    if (inst != null && !inst.getEffect().value().isBeneficial()) return true;
                 }
             }
         } catch (Exception ignored) {}
@@ -566,7 +569,7 @@ public class ServerDialogueHandler {
         if (event.getEntity().getRemovalReason() != net.minecraft.world.entity.Entity.RemovalReason.DISCARDED && event.getEntity().getRemovalReason() != net.minecraft.world.entity.Entity.RemovalReason.KILLED) return;
         if (!(event.getEntity() instanceof Projectile proj) || !(proj.getOwner() instanceof ServerPlayer thrower)) return;
 
-        ResourceLocation entityId = ForgeRegistries.ENTITY_TYPES.getKey(proj.getType());
+        ResourceLocation entityId = BuiltInRegistries.ENTITY_TYPE.getKey(proj.getType());
         if (entityId != null && "vialofrevival".equals(entityId.getNamespace())) {
             long now = System.currentTimeMillis();
             VialImpact impact = new VialImpact(thrower.getUUID(), event.getLevel().dimension().location(), proj.getX(), proj.getY(), proj.getZ(), now + 550L);
@@ -628,7 +631,7 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
-        if (event.getItem().isEdible()) {
+        if (event.getItem().has(DataComponents.FOOD)) {
             tryTriggerDialogue(player, isBadFood(event.getItem(), player) ? "eat_bad" : "eat");
         } else if (event.getItem().getUseAnimation() == UseAnim.DRINK) {
             tryTriggerDialogue(player, "drink");
@@ -644,15 +647,15 @@ public class ServerDialogueHandler {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBlockBroken(BlockEvent.BreakEvent event) {
-        if (event.isCanceled() || !(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
+        if ( !(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) return;
         if (!player.hasCorrectToolForDrops(event.getState())) return;
-        ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(event.getState().getBlock());
+        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(event.getState().getBlock());
         if (RoseloguesConfig.COMMON.isValuableOre(blockId)) tryTriggerDialogue(player, "rare_ore", blockId);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.isCanceled() || event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY) return;
+        if ( event.getUseBlock() == TriState.FALSE) return;
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         if (event.getLevel().getBlockEntity(event.getPos()) instanceof RandomizableContainerBlockEntity container && hasUnopenedLootTable(container)) {
             tryTriggerDialogue(player, "loot_chest");
@@ -677,7 +680,7 @@ public class ServerDialogueHandler {
         UUID uuid = player.getUUID();
         LAST_PLAYER_TEMP.remove(uuid);
         LAST_PLAYER_THIRST.remove(uuid);
-        LAST_PLAYER_HUNGER.remove(uuid);
+        LAST_PLAYER_HUNGER.remove(uuid); RECENT_BIOMES.remove(uuid);
         RECENT_BIOMES.remove(uuid);
         WAS_IN_DARKNESS.remove(uuid); LAST_HAND_DRINK_MS.remove(uuid);
         WAS_STUCK.remove(uuid);
@@ -698,7 +701,7 @@ public class ServerDialogueHandler {
         }
     }
     @SubscribeEvent
-    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+    public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         int session = ++serverSessionId;
         scheduleStatusLoop(server, session);
@@ -869,21 +872,21 @@ public class ServerDialogueHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onLivingHurt(LivingHurtEvent event) {
-        if (event.isCanceled()) return;
+    public static void onLivingHurt(LivingDamageEvent.Pre event) {
+        
         LivingEntity target = event.getEntity();
         DamageSource source = event.getSource();
         String dmgType = source.getMsgId();
 
         ServerPlayer attackerPlayer = (source.getEntity() instanceof ServerPlayer sp) ? sp : null;
         boolean isFriendlyFire = (target instanceof ServerPlayer tp && attackerPlayer != null && !attackerPlayer.getUUID().equals(tp.getUUID()) && areAllies(attackerPlayer, tp));
-        ResourceLocation attackerEntityId = (source.getEntity() != null) ? ForgeRegistries.ENTITY_TYPES.getKey(source.getEntity().getType()) : null;
+        ResourceLocation attackerEntityId = (source.getEntity() != null) ? BuiltInRegistries.ENTITY_TYPE.getKey(source.getEntity().getType()) : null;
 
         if (target instanceof ServerPlayer player && !player.isCreative() && player.isAlive()) {
-            float remHp = player.getHealth() - event.getAmount();
+            float remHp = player.getHealth() - event.getNewDamage();
             if (remHp <= 0.0f) return;
 
-            if (isFriendlyFire && event.getAmount() >= 1.0f) {
+            if (isFriendlyFire && event.getNewDamage() >= 1.0f) {
                 tryTriggerDialogue(player, "friendly_fire_hurt");
             } else if (!dmgType.contains("explosion") && !dmgType.equals("fireworks")) {
                 boolean isEnv = dmgType.equals("fall") || dmgType.equals("inFire") || dmgType.equals("onFire") || dmgType.equals("lava") || dmgType.equals("inWall") || dmgType.contains("cold") || dmgType.contains("hot");
@@ -892,22 +895,22 @@ public class ServerDialogueHandler {
                     if (6.0f >= remHp && isCombatOrFall) tryTriggerHelpOrSelf(player, "low_hp");
                     else if (dmgType.contains("cold") || dmgType.equals("freeze")) tryTriggerDialogue(player, "freeze");
                     else if (dmgType.contains("hot")) tryTriggerDialogue(player, "heat");
-                    else if ((dmgType.equals("fall") || dmgType.equals("stalagmite") || dmgType.equals("flyIntoWall")) && event.getAmount() >= 1.5f) tryTriggerDialogue(player, "fall");
+                    else if ((dmgType.equals("fall") || dmgType.equals("stalagmite") || dmgType.equals("flyIntoWall")) && event.getNewDamage() >= 1.5f) tryTriggerDialogue(player, "fall");
                     else if (dmgType.equals("inFire") || dmgType.equals("onFire") || dmgType.equals("lava") || dmgType.equals("hotFloor")) tryTriggerDialogue(player, "fire");
-                    else if ((dmgType.equals("magic") || dmgType.equals("indirectMagic") || dmgType.equals("wither") || dmgType.equals("thorns")) && event.getAmount() >= 2.0f) tryTriggerDialogue(player, "magic");
-                    else if ((source.getEntity() != null || dmgType.equals("arrow") || dmgType.equals("trident") || dmgType.equals("fireball") || dmgType.equals("mob_projectile")) && event.getAmount() >= 2.0f) tryTriggerDialogue(player, "hurt", attackerEntityId);
+                    else if ((dmgType.equals("magic") || dmgType.equals("indirectMagic") || dmgType.equals("wither") || dmgType.equals("thorns")) && event.getNewDamage() >= 2.0f) tryTriggerDialogue(player, "magic");
+                    else if ((source.getEntity() != null || dmgType.equals("arrow") || dmgType.equals("trident") || dmgType.equals("fireball") || dmgType.equals("mob_projectile")) && event.getNewDamage() >= 2.0f) tryTriggerDialogue(player, "hurt", attackerEntityId);
                 }
             }
         }
-        if (attackerPlayer != null && !attackerPlayer.isCreative() && attackerPlayer.isAlive() && event.getAmount() >= 1.0f) {
+        if (attackerPlayer != null && !attackerPlayer.isCreative() && attackerPlayer.isAlive() && event.getNewDamage() >= 1.0f) {
             if (attackerPlayer.getUUID().equals(target.getUUID())) return;
             if (isFriendlyFire) {
                 double radius = RoseloguesConfig.COMMON.hearRadius.get();
                 scheduleDelayedDialogue(attackerPlayer.getServer(), attackerPlayer.serverLevel().dimension(), attackerPlayer.getUUID(), target.getUUID(), "friendly_fire_attack", null, radius * radius);
                 return;
             }
-            if (event.getAmount() < 2.0f) return;
-            ResourceLocation targetEntityId = ForgeRegistries.ENTITY_TYPES.getKey(target.getType());
+            if (event.getNewDamage() < 2.0f) return;
+            ResourceLocation targetEntityId = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
             double distSq = attackerPlayer.distanceToSqr(target);
             boolean isRanged = dmgType.equals("arrow") || dmgType.equals("trident") || source.getDirectEntity() != attackerPlayer;
             if (isRanged && distSq >= 256.0) { tryTriggerDialogue(attackerPlayer, "sniper_hit", targetEntityId); return; }
@@ -920,7 +923,7 @@ public class ServerDialogueHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.isCanceled()) return;
+        
         LivingEntity victim = event.getEntity();
         ServerPlayer killer = (event.getSource().getEntity() instanceof ServerPlayer sp) ? sp : null;
 
@@ -943,7 +946,7 @@ public class ServerDialogueHandler {
         }
 
         if (killer == null || killer.isCreative() || !killer.isAlive() || killer.getUUID().equals(victim.getUUID())) return;
-        ResourceLocation victimId = ForgeRegistries.ENTITY_TYPES.getKey(victim.getType());
+        ResourceLocation victimId = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
         if (RoseloguesConfig.COMMON.isBossEntity(victimId) || (victim.getMaxHealth() >= 100.0f && victim instanceof Monster)) {
             tryTriggerDialogue(killer, "boss_kill", victimId); return;
         }
@@ -963,12 +966,12 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
-        if (SCUBA_MOD_LOADED && event.getSlot() == EquipmentSlot.HEAD && hasScubaHelmetEquipped(player) && player.isEyeInFluidType(ForgeMod.WATER_TYPE.get())) {
+        if (SCUBA_MOD_LOADED && event.getSlot() == EquipmentSlot.HEAD && hasScubaHelmetEquipped(player) && player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) {
             tryTriggerDialogue(player, "scuba_dive");
             return;
         }
         if (!event.getTo().isEmpty() && event.getSlot().getType() == EquipmentSlot.Type.ARMOR) {
-            ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(event.getTo().getItem());
+            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(event.getTo().getItem());
             tryTriggerDialogue(player, "equip_item", itemId);
             MinecraftServer srv = player.getServer();
             if (srv != null) {
@@ -988,7 +991,7 @@ public class ServerDialogueHandler {
     public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
         if (!event.getCrafting().isEmpty()) {
-            tryTriggerDialogue(player, "craft_item", ForgeRegistries.ITEMS.getKey(event.getCrafting().getItem()));
+            tryTriggerDialogue(player, "craft_item", BuiltInRegistries.ITEM.getKey(event.getCrafting().getItem()));
         }
     }
 
@@ -996,7 +999,7 @@ public class ServerDialogueHandler {
     public static void onAnvilRepair(AnvilRepairEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
         if (!event.getOutput().isEmpty()) {
-            tryTriggerDialogue(player, "anvil_use", ForgeRegistries.ITEMS.getKey(event.getOutput().getItem()));
+            tryTriggerDialogue(player, "anvil_use", BuiltInRegistries.ITEM.getKey(event.getOutput().getItem()));
         }
     }
 
@@ -1004,7 +1007,7 @@ public class ServerDialogueHandler {
     public static void onLivingBreathe(LivingBreatheEvent event) {
         if (!SCUBA_MOD_LOADED) return;
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
-        if (player.isEyeInFluidType(ForgeMod.WATER_TYPE.get()) && hasScubaHelmetEquipped(player)) {
+        if (player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value()) && hasScubaHelmetEquipped(player)) {
             tryTriggerDialogue(player, "scuba_dive");
         }
     }
@@ -1026,7 +1029,7 @@ public class ServerDialogueHandler {
         playerCooldowns.remove(uuid);
         playerProfiles.remove(uuid);
         LAST_PLAYER_THIRST.remove(uuid);
-        LAST_PLAYER_HUNGER.remove(uuid);
+        LAST_PLAYER_HUNGER.remove(uuid); RECENT_BIOMES.remove(uuid);
         LAST_PLAYER_TEMP.remove(uuid);
         GROUP_BANTER_CD.remove(uuid);
         ACTIVE_BANTER_TOPIC.remove(uuid);
@@ -1035,7 +1038,7 @@ public class ServerDialogueHandler {
     }
 
     @SubscribeEvent
-    public static void onLevelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {
+    public static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel sl) {
             ResourceLocation dimLoc = sl.dimension().location();
             weatherStateByDim.remove(dimLoc); WORLD_BANTER_LOCK_UNTIL.remove(dimLoc);

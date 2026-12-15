@@ -4,7 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import org.slf4j.Logger;
 
 import java.io.InputStream;
@@ -88,7 +88,7 @@ public class PhraseManager {
         activePhrases = Collections.unmodifiableMap(next);
     }
 
-    private static Map<String, List<String>> readLangMap(Map<String, ForgeConfigSpec.ConfigValue<List<? extends String>>> configMap, String lang) {
+    private static Map<String, List<String>> readLangMap(Map<String, ModConfigSpec.ConfigValue<List<? extends String>>> configMap, String lang) {
         Map<String, List<String>> result = new HashMap<>();
         Map<String, List<String>> defaultsForLang = defaultPhrases.getOrDefault(lang, Map.of());
         for (var defEntry : defaultsForLang.entrySet()) {
