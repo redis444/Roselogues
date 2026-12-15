@@ -46,8 +46,7 @@ public class ClientConfigPreview {
 
         if (isVoice) {
             boolean ru = Minecraft.getInstance().getLanguageManager().getSelected().startsWith("ru");
-            int y = rightMostBottom != null ? rightMostBottom.getY() : s.height - 26;
-            int x = rightMostBottom != null ? Math.min(s.width - 78, rightMostBottom.getX() + rightMostBottom.getWidth() + 6) : s.width - 82;
+            int x = Math.max(s.width - 80, s.width / 2 + 125), y = 6;
             voiceBtn = Button.builder(Component.literal(ru ? "\u25b6 \u0413\u043e\u043b\u043e\u0441" : "\u25b6 Voice"), b -> play(s)).bounds(x, y, 72, 20).build();
             e.addListener(voiceBtn);
         }
