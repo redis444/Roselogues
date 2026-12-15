@@ -507,36 +507,6 @@ public class ServerDialogueHandler {
 
     @SubscribeEvent
     @SubscribeEvent
-    public static void onPlayerGameModeChange(PlayerEvent.PlayerChangeGameModeEvent event) {
-        if (event.getCurrentGameMode() != GameType.SPECTATOR || event.getNewGameMode() != GameType.SURVIVAL) return;
-
-        long now = System.currentTimeMillis();
-        ResourceLocation dim = revived.level().dimension().location();
-        UUID reviverUuid = null;
-
-            VialImpact best = null;
-            double bestDistSq = 256.0;
-                if (impact.revivedSomeone || !impact.dim.equals(dim) || impact.throwerUuid.equals(revived.getUUID())) continue;
-                double dx = revived.getX() - impact.x, dy = revived.getY() - impact.y, dz = revived.getZ() - impact.z;
-                double dSq = dx * dx + dy * dy + dz * dz;
-                if (dSq <= bestDistSq) {
-                    bestDistSq = dSq;
-                    best = impact;
-                }
-            }
-            if (best != null) {
-                best.revivedSomeone = true;
-                reviverUuid = best.throwerUuid;
-            }
-        }
-
-        if (reviverUuid != null && revived.getServer() != null) {
-            ServerPlayer reviver = revived.getServer().getPlayerList().getPlayer(reviverUuid);
-            if (reviver != null && reviver.isAlive() && reviver.level() == revived.level()) tryTriggerDialogue(reviver, "vial_revive");
-        }
-    }
-
-    @SubscribeEvent
     public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative()) return;
         if (event.getItem().has(DataComponents.FOOD)) {
