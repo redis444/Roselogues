@@ -1,37 +1,25 @@
 name: Build Roselogues Mod
-
 on:
   push:
-    branches: [ main, master, '1.4.0' ]
+    branches: [ main, master, '1.21.1' ]
   pull_request:
-    branches: [ main, master, '1.4.0' ]
+    branches: [ main, master, '1.21.1' ]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        id: setup-java
+      - uses: actions/checkout@v4
+      - id: setup-java
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.8'
-
-      - name: Build Mod JAR
-        run: gradle build --no-daemon -Dorg.gradle.java.home=${{ steps.setup-java.outputs.path }}
-
-      - name: Upload Mod Artifact
-        uses: actions/upload-artifact@v4
+      - run: gradle build --no-daemon -Dorg.gradle.java.home=${{ steps.setup-java.outputs.path }}
+      - uses: actions/upload-artifact@v4
         with:
-          name: roselogues-1.20.1
-          path: build/libs/roselogues-*.jar
+          name: roselogues-neoforge-1.21.1
+          path: build/libs/roselogues-*[0-9].jar
