@@ -98,12 +98,10 @@ public class ServerDialogueHandler {
     private static volatile int serverSessionId = 0;
 
     private record PlayerProfile(String voiceType, float voicePitch, String personality) {}
-    }
+
     private static final boolean COLD_SWEAT_LOADED = ModList.get().isLoaded("cold_sweat");
     private static final boolean THIRST_MOD_LOADED = ModList.get().isLoaded("thirst");
-    
     private static final boolean HANDOVER_MOD_LOADED = ModList.get().isLoaded("handoveryouritems");
-    
 
 
     private static final PlayerProfile DEFAULT_PROFILE = new PlayerProfile("auto", 0.0f, "default");
@@ -176,7 +174,6 @@ public class ServerDialogueHandler {
             "minecraft:rotten_flesh", "minecraft:spider_eye", "minecraft:poisonous_potato", "minecraft:pufferfish",
             "minecraft:chicken", "minecraft:beef", "minecraft:porkchop", "minecraft:mutton", "minecraft:rabbit", "minecraft:cod", "minecraft:salmon"
     );
-    }
 
     public static boolean canSpeakUnderwater(Player player) {
         if (!player.isEyeInFluidType(NeoForgeMod.WATER_TYPE.value())) return true;
@@ -406,7 +403,6 @@ public class ServerDialogueHandler {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     private static volatile ReflectState thirstReflectState = ReflectState.UNINITIALIZED;
-    
     private static Method serverGetThirstMethod = null;
     private static final Map<UUID, Integer> LAST_PLAYER_THIRST = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> LAST_PLAYER_HUNGER = new ConcurrentHashMap<>();
@@ -440,10 +436,6 @@ public class ServerDialogueHandler {
         }
     }
 
-    private static Integer getServerThirstLevel(ServerPlayer player) {
-        if (!THIRST_MOD_LOADED || player == null || thirstReflectState == ReflectState.FAILED) return null;
-        return null;
-    }
     private static int countServerTotems(Player player) {
         int total = 0;
         for (int i = 0; player.getInventory().getContainerSize() > i; i++) {
@@ -512,23 +504,10 @@ public class ServerDialogueHandler {
             });
         }
     }
-            MinecraftServer server = thrower.getServer();
-            if (server != null) {
-                scheduleOnServerThread(server, 600L, () -> {
-                    boolean shouldTriggerMiss;
-                        shouldTriggerMiss = !impact.revivedSomeone;
-                    }
-                    if (shouldTriggerMiss) {
-                        ServerPlayer p = server.getPlayerList().getPlayer(impact.throwerUuid);
-                        if (p != null && p.isAlive()) tryTriggerDialogue(p, "vial_miss");
-                    }
-                });
-            }
-        }
-    }
+
+    @SubscribeEvent
     @SubscribeEvent
     public static void onPlayerGameModeChange(PlayerEvent.PlayerChangeGameModeEvent event) {
-        if (!VIAL_MOD_LOADED || !(event.getEntity() instanceof ServerPlayer revived)) return;
         if (event.getCurrentGameMode() != GameType.SPECTATOR || event.getNewGameMode() != GameType.SURVIVAL) return;
 
         long now = System.currentTimeMillis();
@@ -630,7 +609,7 @@ public class ServerDialogueHandler {
         }
     }
     @SubscribeEvent
-    public static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         int session = ++serverSessionId;
         scheduleStatusLoop(server, session);
@@ -895,7 +874,9 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
-        
+            tryTriggerDialogue(player, "scuba_dive");
+            return;
+        }
         if (!event.getTo().isEmpty() && event.getSlot().isArmor()) {
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(event.getTo().getItem());
             tryTriggerDialogue(player, "equip_item", itemId);
@@ -959,7 +940,7 @@ public class ServerDialogueHandler {
     }
 
     @SubscribeEvent
-    public static void onLevelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+    public static void onLevelUnload(net.minecraftforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel sl) {
             ResourceLocation dimLoc = sl.dimension().location();
             weatherStateByDim.remove(dimLoc); WORLD_BANTER_LOCK_UNTIL.remove(dimLoc);

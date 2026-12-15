@@ -98,6 +98,7 @@ public class RoseloguesConfig {
         public final ModConfigSpec.IntValue replyDelayMinMs;
         public final ModConfigSpec.IntValue replyDelayMaxMs;
         public final ModConfigSpec.BooleanValue enableRoseGoldLore;
+        public final ModConfigSpec.BooleanValue allowUnderwaterSpeech;
         public final ModConfigSpec.ConfigValue<List<? extends String>> valuableOres;
         public final ModConfigSpec.ConfigValue<List<? extends String>> bossEntities;
 
@@ -120,6 +121,7 @@ public class RoseloguesConfig {
             replyDelayMinMs = builder.translation("roselogues.config.replyDelayMinMs").defineInRange("replyDelayMinMs", 1500, 500, 10000);
             replyDelayMaxMs = builder.translation("roselogues.config.replyDelayMaxMs").defineInRange("replyDelayMaxMs", 3500, 500, 15000);
             enableRoseGoldLore = builder.translation("roselogues.config.enable_rosegold_lore").define("enable_rosegold_lore", false);
+            allowUnderwaterSpeech = builder.translation("roselogues.config.general.allowUnderwaterSpeech").define("allowUnderwaterSpeech", false);
             valuableOres = builder.translation("roselogues.config.valuableOres").defineListAllowEmpty("valuableOres",
                     List.of("minecraft:diamond_ore", "minecraft:deepslate_diamond_ore", "minecraft:emerald_ore", "minecraft:deepslate_emerald_ore", "minecraft:ancient_debris"),
                     o -> o instanceof String);
