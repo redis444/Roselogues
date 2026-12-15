@@ -467,32 +467,7 @@ public class ServerDialogueHandler {
 
     private static Integer getServerThirstLevel(ServerPlayer player) {
         if (!THIRST_MOD_LOADED || player == null || thirstReflectState == ReflectState.FAILED) return null;
-        try {
-            if (false) {
-                Class<?> capsClass = Class.forName("cn.mlus.thirst.foundation.common.capability.ModCapabilities");
-                serverThirstCap = (Capability<?>) capsClass.getField("PLAYER_THIRST").get(null);
-                if (serverThirstCap == null) throw new IllegalStateException("PLAYER_THIRST capability is null");
-                thirstReflectState = ReflectState.READY;
-            }
-            final Integer[] result = {null};
-            player.getCapability(serverThirstCap).ifPresent(cap -> {
-                try {
-                    if (serverGetThirstMethod == null) {
-                        serverGetThirstMethod = cap.getClass().getMethod("getThirst");
-                    }
-                    Object val = serverGetThirstMethod.invoke(cap);
-                    if (val instanceof Number n) result[0] = n.intValue();
-                } catch (Throwable t) {
-                    thirstReflectState = ReflectState.FAILED;
-                    LOGGER.warn("Roselogues: Thirst capability read failed, disabling thirst triggers.", t);
-                }
-            });
-            return result[0];
-        } catch (Throwable t) {
-            thirstReflectState = ReflectState.FAILED;
-            LOGGER.warn("Roselogues: Thirst Was Reclaimed API unavailable, disabling thirst triggers.", t);
-            return null;
-        }
+        return null;
     }
     private static int countServerTotems(Player player) {
         int total = 0;
@@ -520,10 +495,10 @@ public class ServerDialogueHandler {
             if (BAD_FOOD_IDS.contains(id) || id.contains("raw_") || id.contains("rotten")) return true;
         }
         try {
-            FoodProperties props = stack.getFoodProperties(player);
+            FoodProperties props = stack.get(DataComponents.FOOD);
             if (props != null) {
-                for (var pair : props.getEffects()) {
-                    MobEffectInstance inst = pair.getFirst();
+                for (var pair : props.effects()) {
+                    MobEffectInstance inst = pair.effect();
                     if (inst != null && !inst.getEffect().value().isBeneficial()) return true;
                 }
             }
@@ -695,7 +670,7 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        Vec3 pos = event.getExplosion().getPosition();
+        Vec3 pos = event.getExplosion().center();
         for (ServerPlayer p : level.players()) {
             if (!p.isCreative() && !p.isSpectator() && p.isAlive() && 196.0 >= p.distanceToSqr(pos)) tryTriggerDialogue(p, "explosion");
         }
@@ -970,7 +945,7 @@ public class ServerDialogueHandler {
             tryTriggerDialogue(player, "scuba_dive");
             return;
         }
-        if (!event.getTo().isEmpty() && event.getSlot().getType() == EquipmentSlot.Type.ARMOR) {
+        if (!event.getTo().isEmpty() && event.getSlot().isArmor()) {
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(event.getTo().getItem());
             tryTriggerDialogue(player, "equip_item", itemId);
             MinecraftServer srv = player.getServer();
