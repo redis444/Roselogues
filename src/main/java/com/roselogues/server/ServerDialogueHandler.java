@@ -158,7 +158,7 @@ public class ServerDialogueHandler {
     );
 
     public static final Set<String> CRITICAL_KEYS = Set.of(
-            "totem_last", "totem_used", "low_hp", "call_help", "ally_death", "ally_kill",
+            "totem_last", "totem_used", "low_hp", "call_help", "ally_death", "ally_kill"
     );
 
     private static final Map<String, String> REPLY_TRIGGERS = Map.ofEntries(
