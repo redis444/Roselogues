@@ -78,7 +78,7 @@ public class DialoguesMod {
         Object spec = modConfig.getSpec();
         if (spec == DialoguesConfig.COMMON_SPEC) {
             try {
-                var cfg = modConfig.getConfigData();
+                var loaded = modConfig.getLoadedConfig(); var cfg = loaded != null ? loaded.config() : null;
                 if (cfg != null && cfg.contains("general.oreBlocks")) {
                     Object oldOres = cfg.get("general.oreBlocks");
                     if (oldOres instanceof List<?> list) {

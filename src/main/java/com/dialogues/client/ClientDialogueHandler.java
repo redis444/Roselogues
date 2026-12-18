@@ -372,6 +372,6 @@ double mult = isEllipsisAt(curIdx) ? 3.5 : (rightAfterEllipsis ? 8.0 : 1.0);
     public static void onConfigReload(net.neoforged.fml.event.config.ModConfigEvent.Reloading event) {
         Minecraft mc = Minecraft.getInstance();
         if (!isDialogueAllowedInCurrentMode(mc)) clearAll(mc);
-        if (event.getConfig().getType() == net.minecraftforge.fml.config.ModConfig.Type.CLIENT) syncVoiceToServer();
+        if (event.getConfig().getType() == net.neoforged.fml.config.ModConfig.Type.CLIENT) syncVoiceToServer();
     }
 }

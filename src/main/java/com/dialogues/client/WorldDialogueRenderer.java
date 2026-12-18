@@ -90,9 +90,7 @@ public class WorldDialogueRenderer {
 
     private static int getDynamicBottomOffset(Minecraft mc, long nowMs) {
         int barHeight = 39;
-        if (mc.gui instanceof ForgeGui forgeGui) {
-            barHeight = Math.max(forgeGui.leftHeight, forgeGui.rightHeight);
-        }
+        if (mc.gui != null) { barHeight = Math.max(mc.gui.leftHeight, mc.gui.rightHeight); }
         if (mc.gameMode != null && !mc.gameMode.canHurtPlayer()) {
             barHeight = 25;
         }

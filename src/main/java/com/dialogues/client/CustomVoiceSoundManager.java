@@ -1,6 +1,6 @@
 package com.dialogues.client;
 
-import com.mojang.blaze3d.audio.OggAudioStream;
+import net.minecraft.client.sounds.JOrbisAudioStream;
 import com.mojang.logging.LogUtils;
 import com.dialogues.DialoguesMod;
 import com.dialogues.config.DialoguesConfig;
@@ -167,7 +167,7 @@ public class CustomVoiceSoundManager {
         if (!isValidOggHeader(oggBytes)) return null;
         DecodedAudio existing = BUFFER_CACHE.get(cacheKey);
         if (existing != null) return existing;
-        try (OggAudioStream stream = new OggAudioStream(new ByteArrayInputStream(oggBytes))) {
+        try (JOrbisAudioStream stream = new JOrbisAudioStream(new ByteArrayInputStream(oggBytes))) {
             AudioFormat fmt = stream.getFormat();
             ByteBuffer pcm = stream.read(MAX_PCM_BYTES);
             if (pcm == null || pcm.remaining() <= 0) return null;
@@ -226,7 +226,7 @@ public class CustomVoiceSoundManager {
             this.looping = false;
             this.delay = 0;
             this.oggBytes = oggBytes;
-            this.sound = new Sound(CUSTOM_SOUND_LOC.toString(), ConstantFloat.of(1.0f), ConstantFloat.of(1.0f), 1, Sound.Type.FILE, true, false, 16);
+            this.sound = new Sound(CUSTOM_SOUND_LOC, ConstantFloat.of(1.0f), ConstantFloat.of(1.0f), 1, Sound.Type.FILE, true, false, 16);
         }
 
         @Override
@@ -240,7 +240,7 @@ public class CustomVoiceSoundManager {
         public CompletableFuture<AudioStream> getStream(SoundBufferLibrary library, Sound sound, boolean looping) {
             return CompletableFuture.supplyAsync(() -> {
                 try {
-                    return new NoteBlockLengthAudioStream(new OggAudioStream(new ByteArrayInputStream(oggBytes)));
+                    return new NoteBlockLengthAudioStream(new JOrbisAudioStream(new ByteArrayInputStream(oggBytes)));
                 } catch (Exception e) {
                     LOGGER.warn("Dialogues!: failed to stream custom ogg", e);
                     return new EmptyAudioStream();
