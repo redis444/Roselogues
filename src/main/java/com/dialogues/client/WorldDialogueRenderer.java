@@ -127,8 +127,8 @@ public class WorldDialogueRenderer {
         Vec3 camPos = camera.getPosition();
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
 
-        PoseStack poseStack = event.getPoseStack();
-        combinedMatrix.set(event.getProjectionMatrix()).mul(poseStack.last().pose());
+        org.joml.Quaternionf invRot = camera.rotation().conjugate(new org.joml.Quaternionf());
+        combinedMatrix.set(event.getProjectionMatrix()).rotate(invRot);
 
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
