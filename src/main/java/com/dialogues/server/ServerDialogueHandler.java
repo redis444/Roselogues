@@ -354,7 +354,7 @@ public class ServerDialogueHandler {
         double radius = DialoguesConfig.COMMON.hearRadius.get();
         double radiusSq = radius * radius;
         PlayerProfile profile = playerProfiles.getOrDefault(sender.getUUID(), DEFAULT_PROFILE);
-        int phraseIndex = "thought_ally".equals(category) ? ThreadLocalRandom.current().nextInt(5) : ThreadLocalRandom.current().nextInt(10000);
+        int phraseIndex = ThreadLocalRandom.current().nextInt(10000);
         ServerBroadcastPacket packet = new ServerBroadcastPacket(key.trim(), sender.getUUID(), profile.voiceType, profile.voicePitch, profile.personality, targetId, phraseIndex);
         for (ServerPlayer p : players) {
             if (Math.abs(p.getX() - sender.getX()) <= radius && Math.abs(p.getZ() - sender.getZ()) <= radius && p.distanceToSqr(sender) <= radiusSq) {
