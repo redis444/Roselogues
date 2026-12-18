@@ -1,11 +1,14 @@
-name: Build Roselogues Mod
+name: Build Dialogues NeoForge Mod
 
 on:
   push:
-    branches: [ main, master, '1.4.0', '1.21.1', 'neoforge-1.21.1' ]
+    branches: [ main, master, '1.5.0', '1.21.1', 'neoforge-1.21.1' ]
   pull_request:
-    branches: [ main, master, '1.4.0', '1.21.1', 'neoforge-1.21.1' ]
+    branches: [ main, master, '1.5.0', '1.21.1', 'neoforge-1.21.1' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -33,5 +36,5 @@ jobs:
       - name: Upload Mod Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: roselogues-neoforge-1.21.1
-          path: build/libs/roselogues-*[0-9].jar
+          name: dialogues-neoforge-1.21.1
+          path: build/libs/dialogues-*[0-9].jar
