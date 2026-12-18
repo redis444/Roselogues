@@ -4,13 +4,13 @@
                             "Yuck, salty.",
                             "It burns my throat.",
                             "Tastes fishy.",
-                            "I wonder when I\u0027ll be able to craft a §lwaterskin§r or a §lbottle§r so I can drink some normal water.",
+                            "I wonder when I'll be able to craft a §lwaterskin§r or a §lbottle§r so I can drink some normal water.",
                             "Makes me even thirstier."
                         ],
                "hunger":  [
                               "Time to hunt or gather.",
-                              "I\u0027m getting hungry.",
-                              "I\u0027m starving.",
+                              "I'm getting hungry.",
+                              "I'm starving.",
                               "Starving to death over here.",
                               "I need a snack."
                           ],
@@ -26,11 +26,11 @@
                         ],
                "fall":  [
                             "Ow, my legs!",
-                            "Good thing I don\u0027t have bones in this world... still hurts, though.",
+                            "Good thing I don't have bones in this world... still hurts, though.",
                             "Oof, felt that in my teeth."
                         ],
                "fire":  [
-                            "I don\u0027t wanna burn to death!",
+                            "I don't wanna burn to death!",
                             "Hot! Hot! Hot!",
                             "Burns! Burns! Burns!"
                         ],
@@ -45,8 +45,8 @@
                              "Enough magic!"
                          ],
                "low_hp":  [
-                              "Ugh, I\u0027m not dying here...",
-                              "I\u0027ll survive.",
+                              "Ugh, I'm not dying here...",
+                              "I'll survive.",
                               "This is the end..."
                           ],
                "attack":  [
@@ -55,20 +55,20 @@
                               "Hit."
                           ],
                "victory":  [
-                               "I\u0027ll live a little longer.",
-                               "Alright, what\u0027s next?"
+                               "I'll live a little longer.",
+                               "Alright, what's next?"
                            ],
                "darkness":  [
                                 "Dark."
                             ],
                "item_broken":  [
-                                   "Well, that\u0027s useless now.",
+                                   "Well, that's useless now.",
                                    "Damn it.",
                                    "Fine."
                                ],
                "dimension_nether":  [
                                         "Hello, Nether.",
-                                        "Portal\u0027s still loud as hell.",
+                                        "Portal's still loud as hell.",
                                         "Business as usual."
                                     ],
                "dimension_end":  [
@@ -76,17 +76,17 @@
                                  ],
                "rare_ore":  [
                                 "Shiny!",
-                                "That\u0027s what I came here for.",
+                                "That's what I came here for.",
                                 "Look what we have here."
                             ],
                "poison":  [
-                              "I don\u0027t feel well...",
+                              "I don't feel well...",
                               "Could be worse.",
                               "Feeling sick..."
                           ],
                "freeze":  [
                               "Need a fire, fast.",
-                              "Don\u0027t let the frost set in.",
+                              "Don't let the frost set in.",
                               "Frostbite is no joke."
                           ],
                "warden_darkness":  [
@@ -113,9 +113,9 @@
                              "Back to normal."
                          ],
                "thirst":  [
-                              "Where\u0027s my water...",
+                              "Where's my water...",
                               "Water...",
-                              "Throat feels like it\u0027s closing up."
+                              "Throat feels like it's closing up."
                           ],
                "weather_rain":  [
                                     "I love rain."
@@ -126,20 +126,20 @@
                "fishing":  [
                                "Caught one!",
                                "There we go!",
-                               "That\u0027s a catch!"
+                               "That's a catch!"
                            ],
                "boss_kill":  [
-                                 "Glad that\u0027s over.",
+                                 "Glad that's over.",
                                  "Good riddance.",
                                  "Stay down."
                              ],
                "loot_chest":  [
-                                  "Let\u0027s see...",
-                                  "Let\u0027s take a look.",
-                                  "Alright, what\u0027s inside?"
+                                  "Let's see...",
+                                  "Let's take a look.",
+                                  "Alright, what's inside?"
                               ],
                "sniper_hit":  [
-                                  "That\u0027s a long shot.",
+                                  "That's a long shot.",
                                   "Bullseye.",
                                   "Yeah!"
                               ],
@@ -151,7 +151,7 @@
                                "Is this spoiled?"
                            ],
                "warm_up":  [
-                               "I\u0027m good now.",
+                               "I'm good now.",
                                "Warm at last.",
                                "Good to be warm again."
                            ],
@@ -161,28 +161,28 @@
                                  "Oh, thank goodness."
                              ],
                "tame":  [
-                            "We\u0027re friends now!",
-                            "Let\u0027s go, pal.",
-                            "That wasn\u0027t so hard."
+                            "We're friends now!",
+                            "Let's go, pal.",
+                            "That wasn't so hard."
                         ],
                "raid_start":  [
-                                  "Pillagers! They\u0027re raiding the village!",
+                                  "Pillagers! They're raiding the village!",
                                   "Hear that horn? Get ready to defend!",
                                   "A raid! Keep the villagers safe!"
                               ],
                "raid_victory":  [
                                     "The village is safe! We did it!",
-                                    "That\u0027s the last of them. Hero of the village!",
+                                    "That's the last of them. Hero of the village!",
                                     "Good riddance, pillagers!"
                                 ],
                "raid_defeat":  [
                                    "No... we failed to protect them.",
                                    "They wiped out the village...",
-                                   "We couldn\u0027t hold them off."
+                                   "We couldn't hold them off."
                                ],
                "reply_raid_start":  [
-                                        "Weapons ready, let\u0027s push them back!",
-                                        "I\u0027ve got your back, let\u0027s defend the gates!",
+                                        "Weapons ready, let's push them back!",
+                                        "I've got your back, let's defend the gates!",
                                         "Bring it on!"
                                     ],
                "reply_raid_victory":  [
@@ -192,31 +192,31 @@
                                       ],
                "ally_death":  [
                                   "No! Hang in there!",
-                                  "I\u0027ll avenge you!",
-                                  "Hold on, don\u0027t leave me alone here!"
+                                  "I'll avenge you!",
+                                  "Hold on, don't leave me alone here!"
                               ],
                "ally_kill":  [
-                                 "No, what have I done?! I\u0027m sorry!",
-                                 "I didn\u0027t mean to! Forgive me!",
+                                 "No, what have I done?! I'm sorry!",
+                                 "I didn't mean to! Forgive me!",
                                  "Oh no... that was my fault..."
                              ],
                "call_help":  [
-                                 "Help! I\u0027m in trouble over here!",
-                                 "Cover me, I\u0027m not gonna make it!",
+                                 "Help! I'm in trouble over here!",
+                                 "Cover me, I'm not gonna make it!",
                                  "Need backup, fast!"
                              ],
                "reply_help":  [
-                                  "Hold on, I\u0027m on my way!",
+                                  "Hold on, I'm on my way!",
                                   "Hang tight, coming to help!",
                                   "I got you, stay alive!"
                               ],
                "friendly_fire_attack":  [
-                                            "Oops, sorry! Didn\u0027t mean to hit you!",
+                                            "Oops, sorry! Didn't mean to hit you!",
                                             "My bad, watch out!",
                                             "Sorry, thought you were a mob!"
                                         ],
                "friendly_fire_hurt":  [
-                                          "Hey, watch it! I\u0027m on your side!",
+                                          "Hey, watch it! I'm on your side!",
                                           "Ow! Friendly fire!",
                                           "Careful with that weapon!"
                                       ],
@@ -237,8 +237,8 @@
                               ],
                "reply_low_hp":  [
                                     "Fall back and heal up!",
-                                    "Don\u0027t push it, patch yourself up!",
-                                    "I\u0027ll cover you, heal!"
+                                    "Don't push it, patch yourself up!",
+                                    "I'll cover you, heal!"
                                 ],
                "reply_rare_ore":  [
                                       "Nice find! Share the luck!",
@@ -253,12 +253,12 @@
                "reply_totem":  [
                                    "Too close!",
                                    "That totem just saved your skin!",
-                                   "Be careful, you won\u0027t always have a spare!"
+                                   "Be careful, you won't always have a spare!"
                                ],
                "vial_revive":  [
                                    "Welcome back to the living!",
-                                   "On your feet, we\u0027re not done yet!",
-                                   "Don\u0027t die on me again!"
+                                   "On your feet, we're not done yet!",
+                                   "Don't die on me again!"
                                ],
                "vial_miss":  [
                                  "Well, that was a total waste...",
@@ -271,7 +271,7 @@
                                   "Breathing fine down here."
                               ],
                "hurt_cynic":  [
-                                  "Of course that hit me. Why wouldn\u0027t it.",
+                                  "Of course that hit me. Why wouldn't it.",
                                   "Wonderful, just what I needed."
                               ],
                "hurt_optimist":  [
@@ -281,30 +281,30 @@
                "solo_idle":  [
                                  "Quiet out here on my own...",
                                  "Just me and the open world.",
-                                 "Wonder what\u0027s up ahead."
+                                 "Wonder what's up ahead."
                              ],
                "hurt_cautious":  [
                                      "Watch out! Taking hits here!",
                                      "Need to be more careful!"
                                  ],
                "hurt_reckless":  [
-                                     "Ha! Is that all you\u0027ve got?!",
+                                     "Ha! Is that all you've got?!",
                                      "Come on, hit harder!"
                                  ],
                "raid_defeat_solo":  [
                                         "No... I failed to protect them.",
-                                        "I couldn\u0027t hold them off on my own."
+                                        "I couldn't hold them off on my own."
                                     ],
                "raid_victory_solo":  [
                                          "The village is safe! I did it!",
-                                         "That\u0027s the last of them. Hero of the village!"
+                                         "That's the last of them. Hero of the village!"
                                      ],
                "raid_start_solo":  [
                                        "Pillagers! A raid is starting, I have to protect the village!",
                                        "Hear that horn? Time to defend the villagers!"
                                    ],
                "victory_cynic":  [
-                                     "Well, that\u0027s one less annoyance.",
+                                     "Well, that's one less annoyance.",
                                      "Took long enough."
                                  ],
                "reply_hurt_cynic":  [
@@ -313,23 +313,23 @@
                                     ],
                "reply_hurt_reckless":  [
                                            "Hit them back twice as hard!",
-                                           "Don\u0027t let them push you around!"
+                                           "Don't let them push you around!"
                                        ],
                "reply_hurt_optimist":  [
-                                           "Shake it off, you\u0027ve got this!",
-                                           "You\u0027re tougher than they look!"
+                                           "Shake it off, you've got this!",
+                                           "You're tougher than they look!"
                                        ],
                "reply_hurt_cautious":  [
                                            "Fall back! Watch your health!",
-                                           "Stay behind me if you\u0027re hurt!"
+                                           "Stay behind me if you're hurt!"
                                        ],
                "solo_idle_cynic":  [
                                        "Walking around in circles again...",
-                                       "Quiet. Too quiet. Something\u0027s gonna blow up."
+                                       "Quiet. Too quiet. Something's gonna blow up."
                                    ],
                "victory_reckless":  [
                                         "Haha! Bring on the next wave!",
-                                        "Too easy! Who\u0027s next?!"
+                                        "Too easy! Who's next?!"
                                     ],
                "victory_cautious":  [
                                         "Area clear. Better stay sharp.",
@@ -344,7 +344,7 @@
                                           "Should make sure my gear is in top shape."
                                       ],
                "solo_idle_reckless":  [
-                                          "Where\u0027s the action? I\u0027m getting bored!",
+                                          "Where's the action? I'm getting bored!",
                                           "I could take on a whole cave right now!"
                                       ],
                "solo_idle_optimist":  [
@@ -362,7 +362,7 @@
                                            "Finally back in the Overworld!"
                                        ],
                "attack_passive":  [
-                                      "Oops, didn\u0027t mean to hit the poor thing!",
+                                      "Oops, didn't mean to hit the poor thing!",
                                       "Sorry, little buddy, my hand slipped.",
                                       "Why did I just hit a harmless creature?!"
                                   ],
@@ -373,41 +373,41 @@
                                              ],
                "reply_low_hp_optimist":  [
                                              "Awesome! Fall back and heal up!",
-                                             "Awesome! Don\u0027t push it, patch yourself up!",
-                                             "Awesome! I\u0027ll cover you, heal!"
+                                             "Awesome! Don't push it, patch yourself up!",
+                                             "Awesome! I'll cover you, heal!"
                                          ],
                "reply_low_hp_cynic":  [
                                           "Yeah, sure... Fall back and heal up!",
-                                          "Yeah, sure... Don\u0027t push it, patch yourself up!",
-                                          "Yeah, sure... I\u0027ll cover you, heal!"
+                                          "Yeah, sure... Don't push it, patch yourself up!",
+                                          "Yeah, sure... I'll cover you, heal!"
                                       ],
                "reply_low_hp_cautious":  [
                                              "Stay alert - Fall back and heal up!",
-                                             "Stay alert - Don\u0027t push it, patch yourself up!",
-                                             "Stay alert - I\u0027ll cover you, heal!"
+                                             "Stay alert - Don't push it, patch yourself up!",
+                                             "Stay alert - I'll cover you, heal!"
                                          ],
                "reply_low_hp_reckless":  [
                                              "Haha! Fall back and heal up!",
-                                             "Haha! Don\u0027t push it, patch yourself up!",
-                                             "Haha! I\u0027ll cover you, heal!"
+                                             "Haha! Don't push it, patch yourself up!",
+                                             "Haha! I'll cover you, heal!"
                                          ],
                "reply_help_optimist":  [
-                                           "Awesome! Hold on, I\u0027m on my way!",
+                                           "Awesome! Hold on, I'm on my way!",
                                            "Awesome! Hang tight, coming to help!",
                                            "Awesome! I got you, stay alive!"
                                        ],
                "reply_help_cynic":  [
-                                        "Yeah, sure... Hold on, I\u0027m on my way!",
+                                        "Yeah, sure... Hold on, I'm on my way!",
                                         "Yeah, sure... Hang tight, coming to help!",
                                         "Yeah, sure... I got you, stay alive!"
                                     ],
                "reply_help_cautious":  [
-                                           "Stay alert - Hold on, I\u0027m on my way!",
+                                           "Stay alert - Hold on, I'm on my way!",
                                            "Stay alert - Hang tight, coming to help!",
                                            "Stay alert - I got you, stay alive!"
                                        ],
                "reply_help_reckless":  [
-                                           "Haha! Hold on, I\u0027m on my way!",
+                                           "Haha! Hold on, I'm on my way!",
                                            "Haha! Hang tight, coming to help!",
                                            "Haha! I got you, stay alive!"
                                        ],
@@ -454,22 +454,22 @@
                "reply_totem_optimist":  [
                                             "Awesome! Too close!",
                                             "Awesome! That totem just saved your skin!",
-                                            "Awesome! Be careful, you won\u0027t always have a spare!"
+                                            "Awesome! Be careful, you won't always have a spare!"
                                         ],
                "reply_totem_cynic":  [
                                          "Yeah, sure... Too close!",
                                          "Yeah, sure... That totem just saved your skin!",
-                                         "Yeah, sure... Be careful, you won\u0027t always have a spare!"
+                                         "Yeah, sure... Be careful, you won't always have a spare!"
                                      ],
                "reply_totem_cautious":  [
                                             "Stay alert - Too close!",
                                             "Stay alert - That totem just saved your skin!",
-                                            "Stay alert - Be careful, you won\u0027t always have a spare!"
+                                            "Stay alert - Be careful, you won't always have a spare!"
                                         ],
                "reply_totem_reckless":  [
                                             "Haha! Too close!",
                                             "Haha! That totem just saved your skin!",
-                                            "Haha! Be careful, you won\u0027t always have a spare!"
+                                            "Haha! Be careful, you won't always have a spare!"
                                         ],
                "reply_handover_optimist":  [
                                                "Awesome! Thanks, I owe you one!",
@@ -512,23 +512,23 @@
                                                      "Haha! Easy there, no need to bully passive mobs."
                                                  ],
                "reply_raid_start_optimist":  [
-                                                 "Awesome! Weapons ready, let\u0027s push them back!",
-                                                 "Awesome! I\u0027ve got your back, let\u0027s defend the gates!",
+                                                 "Awesome! Weapons ready, let's push them back!",
+                                                 "Awesome! I've got your back, let's defend the gates!",
                                                  "Awesome! Bring it on!"
                                              ],
                "reply_raid_start_cynic":  [
-                                              "Yeah, sure... Weapons ready, let\u0027s push them back!",
-                                              "Yeah, sure... I\u0027ve got your back, let\u0027s defend the gates!",
+                                              "Yeah, sure... Weapons ready, let's push them back!",
+                                              "Yeah, sure... I've got your back, let's defend the gates!",
                                               "Yeah, sure... Bring it on!"
                                           ],
                "reply_raid_start_cautious":  [
-                                                 "Stay alert - Weapons ready, let\u0027s push them back!",
-                                                 "Stay alert - I\u0027ve got your back, let\u0027s defend the gates!",
+                                                 "Stay alert - Weapons ready, let's push them back!",
+                                                 "Stay alert - I've got your back, let's defend the gates!",
                                                  "Stay alert - Bring it on!"
                                              ],
                "reply_raid_start_reckless":  [
-                                                 "Haha! Weapons ready, let\u0027s push them back!",
-                                                 "Haha! I\u0027ve got your back, let\u0027s defend the gates!",
+                                                 "Haha! Weapons ready, let's push them back!",
+                                                 "Haha! I've got your back, let's defend the gates!",
                                                  "Haha! Bring it on!"
                                              ],
                "reply_raid_victory_optimist":  [
@@ -573,123 +573,123 @@
                                                       ],
                "idle_chat_optimist":  [
                                           "So peaceful out here! Love it when things are calm!",
-                                          "I bet there\u0027s awesome loot waiting just up ahead!",
-                                          "Great walk so far, though a quick breather wouldn\u0027t hurt!",
-                                          "Look how far we\u0027ve made it already! We\u0027re doing great!",
+                                          "I bet there's awesome loot waiting just up ahead!",
+                                          "Great walk so far, though a quick breather wouldn't hurt!",
+                                          "Look how far we've made it already! We're doing great!",
                                           "Hey, did you hear that? Probably just good luck!",
                                           "Something tells me something amazing is waiting ahead!"
                                       ],
                "banter_step_2_optimist":  [
                                               "Quiet just means no monsters around! Enjoy the peace!",
-                                              "I\u0027ve got a great feeling we\u0027ll find something good!",
+                                              "I've got a great feeling we'll find something good!",
                                               "Almost there! A quick rest will feel amazing!",
-                                              "That\u0027s because we make an unbeatable team!",
-                                              "Probably just the wind - everything\u0027s fine!",
-                                              "Ooh, I love surprises! Let\u0027s go see what it is!"
+                                              "That's because we make an unbeatable team!",
+                                              "Probably just the wind - everything's fine!",
+                                              "Ooh, I love surprises! Let's go see what it is!"
                                           ],
                "banter_step_3_optimist":  [
                                               "Got it! Stick together and nothing can go wrong!",
-                                              "Lead the way, I\u0027m right behind you!",
-                                              "Awesome, let\u0027s keep our eyes open while we rest!",
+                                              "Lead the way, I'm right behind you!",
+                                              "Awesome, let's keep our eyes open while we rest!",
                                               "Totally! Best team around!",
-                                              "Good call, let\u0027s keep moving with a smile!",
-                                              "Either way, we\u0027ll crush it together!"
+                                              "Good call, let's keep moving with a smile!",
+                                              "Either way, we'll crush it together!"
                                           ],
                "banter_step_4_optimist":  [
-                                              "We\u0027ve got each other\u0027s backs, nothing to worry about!",
-                                              "Can\u0027t wait to see what we uncover!",
-                                              "Rest up, I\u0027ll keep watch with a smile!",
-                                              "Here\u0027s to many more victories together!",
+                                              "We've got each other's backs, nothing to worry about!",
+                                              "Can't wait to see what we uncover!",
+                                              "Rest up, I'll keep watch with a smile!",
+                                              "Here's to many more victories together!",
                                               "See? Nothing scary at all - onward!",
-                                              "Let\u0027s go grab that good luck!"
+                                              "Let's go grab that good luck!"
                                           ],
                "idle_chat_cynic":  [
                                        "Way too quiet... something is definitely about to go wrong.",
                                        "Let me guess, another long walk with zero good loot.",
-                                       "I\u0027m exhausted and we haven\u0027t even found a decent spot to rest.",
-                                       "Honestly surprised we haven\u0027t been wiped out yet.",
+                                       "I'm exhausted and we haven't even found a decent spot to rest.",
+                                       "Honestly surprised we haven't been wiped out yet.",
                                        "Hold on, did you hear that? Trouble never takes a break.",
-                                       "Great, I have a bad feeling about what\u0027s up ahead."
+                                       "Great, I have a bad feeling about what's up ahead."
                                    ],
                "banter_step_2_cynic":  [
                                            "Yeah, usually right before something jumps us.",
                                            "Let me guess - another empty dead end.",
-                                           "Take a breather? We\u0027ll probably get ambushed mid-sit.",
-                                           "Don\u0027t jinx it, the day isn\u0027t over yet.",
+                                           "Take a breather? We'll probably get ambushed mid-sit.",
+                                           "Don't jinx it, the day isn't over yet.",
                                            "Definitely not nothing. Trouble always finds us.",
                                            "Yeah, an interesting new way to get ourselves killed."
                                        ],
                "banter_step_3_cynic":  [
-                                           "Fine, stick close so I don\u0027t have to rescue you.",
-                                           "Go ahead then, I\u0027ll follow behind.",
+                                           "Fine, stick close so I don't have to rescue you.",
+                                           "Go ahead then, I'll follow behind.",
                                            "Whatever, just watch our backs while we sit.",
-                                           "Yeah, yeah, just don\u0027t get cocky.",
-                                           "Smartest move today - let\u0027s get out of here.",
-                                           "Right, let\u0027s just deal with it and move on."
+                                           "Yeah, yeah, just don't get cocky.",
+                                           "Smartest move today - let's get out of here.",
+                                           "Right, let's just deal with it and move on."
                                        ],
                "banter_step_4_cynic":  [
-                                           "Just don\u0027t say I didn\u0027t warn you.",
-                                           "Sure, let\u0027s go walk into whatever mess is waiting.",
-                                           "Fine, sit down, I\u0027ll watch for the inevitable ambush.",
-                                           "We\u0027ll see how long that streak lasts.",
-                                           "Smartest thing you\u0027ve said all day. Move.",
-                                           "Alright, alright, let\u0027s get it over with."
+                                           "Just don't say I didn't warn you.",
+                                           "Sure, let's go walk into whatever mess is waiting.",
+                                           "Fine, sit down, I'll watch for the inevitable ambush.",
+                                           "We'll see how long that streak lasts.",
+                                           "Smartest thing you've said all day. Move.",
+                                           "Alright, alright, let's get it over with."
                                        ],
                "idle_chat_cautious":  [
-                                          "Stay close, it\u0027s too quiet - someone could be lurking nearby.",
-                                          "Think we\u0027ll run into traps or loot if we keep going?",
+                                          "Stay close, it's too quiet - someone could be lurking nearby.",
+                                          "Think we'll run into traps or loot if we keep going?",
                                           "We should probably find a safe spot and take a quick breather.",
-                                          "We\u0027ve survived this far only because we stayed careful.",
+                                          "We've survived this far only because we stayed careful.",
                                           "Stop - did you hear that sound just now?",
                                           "Be careful, something is waiting up ahead."
                                       ],
                "banter_step_2_cautious":  [
                                               "Stay alert and keep your guard up just in case.",
-                                              "Let\u0027s scout ahead carefully before rushing in.",
+                                              "Let's scout ahead carefully before rushing in.",
                                               "Only if we find a secure, well-lit corner first.",
-                                              "Only because we\u0027ve been careful so far. Don\u0027t get sloppy.",
+                                              "Only because we've been careful so far. Don't get sloppy.",
                                               "Stay still for a second and check every angle.",
                                               "Approach slowly - could be a trap."
                                           ],
                "banter_step_3_cautious":  [
                                               "Agreed. Stay close and watch every angle.",
-                                              "Lead carefully, I\u0027ve got your back.",
+                                              "Lead carefully, I've got your back.",
                                               "Good plan. Keep alert while we rest.",
                                               "Just keep playing smart and stay focused.",
-                                              "Smart choice, let\u0027s move out quietly.",
-                                              "Stay sharp, we\u0027ll handle it together."
+                                              "Smart choice, let's move out quietly.",
+                                              "Stay sharp, we'll handle it together."
                                           ],
                "banter_step_4_cautious":  [
                                               "Good. Watch the blind spots while we move.",
                                               "Steady pace, check every corner.",
-                                              "Take your rest, I\u0027m watching all directions.",
-                                              "Keep playing smart and we\u0027ll stay alive.",
+                                              "Take your rest, I'm watching all directions.",
+                                              "Keep playing smart and we'll stay alive.",
                                               "Agreed, better safe than sorry.",
                                               "Right behind you, keeping my eyes peeled."
                                           ],
                "idle_chat_reckless":  [
-                                          "Man, it\u0027s too quiet! Where\u0027s all the action?!",
-                                          "Think there\u0027s anything worth fighting or looting up ahead?",
+                                          "Man, it's too quiet! Where's all the action?!",
+                                          "Think there's anything worth fighting or looting up ahead?",
                                           "Phew, could use a quick breather before the next fight!",
-                                          "Still crazy nobody\u0027s managed to take us down yet!",
+                                          "Still crazy nobody's managed to take us down yet!",
                                           "Hold up, did you hear that?! Sounds like fun!",
                                           "Got a feeling something big is waiting up ahead!"
                                       ],
                "banter_step_2_reckless":  [
                                               "Boring! I hope something jumps out so I can smash it!",
-                                              "Let\u0027s charge ahead and grab whatever\u0027s out there!",
-                                              "Breaks are for later, let\u0027s keep pushing!",
-                                              "Haha, we\u0027re practically unstoppable!",
-                                              "Whatever it is, I\u0027m ready to fight it!",
-                                              "Awesome! Let\u0027s rush right in and see!"
+                                              "Let's charge ahead and grab whatever's out there!",
+                                              "Breaks are for later, let's keep pushing!",
+                                              "Haha, we're practically unstoppable!",
+                                              "Whatever it is, I'm ready to fight it!",
+                                              "Awesome! Let's rush right in and see!"
                                           ],
                "banter_step_3_reckless":  [
-                                              "Haha, stick close so you don\u0027t miss the fight!",
-                                              "Lead on, I\u0027m right behind you!",
+                                              "Haha, stick close so you don't miss the fight!",
+                                              "Lead on, I'm right behind you!",
                                               "Alright, quick rest and then straight back into action!",
-                                              "You know it! Let\u0027s keep pushing!",
-                                              "Fine, let\u0027s keep moving then!",
-                                              "Bring it on, we\u0027ll smash whatever\u0027s there!"
+                                              "You know it! Let's keep pushing!",
+                                              "Fine, let's keep moving then!",
+                                              "Bring it on, we'll smash whatever's there!"
                                           ],
                "banter_step_4_reckless":  [
                                               "Bring it on! Nothing can touch us!",
@@ -697,39 +697,39 @@
                                               "Hurry up so we can get back to the action!",
                                               "Nobody in this world can take us down!",
                                               "Aw, I kinda wanted to check it out!",
-                                              "Let\u0027s gooo!"
+                                              "Let's gooo!"
                                           ],
                "idle_chat":  [
                                  "Kinda quiet out here... almost too quiet.",
-                                 "Think we\u0027ll find anything good if we keep going this way?",
-                                 "Man, I\u0027m getting tired. Wouldn\u0027t mind a quick breather.",
-                                 "Still crazy we\u0027ve made it this far without getting wiped out.",
+                                 "Think we'll find anything good if we keep going this way?",
+                                 "Man, I'm getting tired. Wouldn't mind a quick breather.",
+                                 "Still crazy we've made it this far without getting wiped out.",
                                  "Hold up, did you hear that just now?",
                                  "Got a feeling something interesting is waiting up ahead."
                              ],
                "banter_step_2":  [
                                      "Yeah, keep your eyes open just in case.",
-                                     "Only one way to find out - let\u0027s check it out.",
-                                     "Same here. Let\u0027s find a safe spot for a minute.",
+                                     "Only one way to find out - let's check it out.",
+                                     "Same here. Let's find a safe spot for a minute.",
                                      "Hey, we make a pretty solid team!",
                                      "Probably nothing... still, stay on your toes.",
-                                     "Hope it\u0027s good loot and not trouble!"
+                                     "Hope it's good loot and not trouble!"
                                  ],
                "banter_step_3":  [
-                                     "Got it. Stick close so we don\u0027t get separated.",
-                                     "Lead the way, I\u0027m right behind you.",
-                                     "Sounds good to me. Let\u0027s keep watch while we rest.",
+                                     "Got it. Stick close so we don't get separated.",
+                                     "Lead the way, I'm right behind you.",
+                                     "Sounds good to me. Let's keep watch while we rest.",
                                      "True that. Just gotta keep it up!",
-                                     "Good call, let\u0027s keep moving anyway.",
+                                     "Good call, let's keep moving anyway.",
                                      "Either way, we can handle it together."
                                  ],
                "banter_step_4":  [
-                                     "Nothing\u0027s sneaking up on us today.",
-                                     "Always ready! Let\u0027s see what\u0027s out there.",
-                                     "Deal. Take a second, I\u0027ve got watch.",
-                                     "Nothing\u0027s stopping us now!",
-                                     "Agreed, let\u0027s not stick around to find out.",
-                                     "You said it! Let\u0027s go."
+                                     "Nothing's sneaking up on us today.",
+                                     "Always ready! Let's see what's out there.",
+                                     "Deal. Take a second, I've got watch.",
+                                     "Nothing's stopping us now!",
+                                     "Agreed, let's not stick around to find out.",
+                                     "You said it! Let's go."
                                  ],
                "equip_item":  [
                                   "Fits nicely.",
@@ -745,7 +745,7 @@
                               ],
                "biome_enter":  [
                                    "New territory.",
-                                   "Let\u0027s see what\u0027s out here."
+                                   "Let's see what's out here."
                                ],
                "reply_equip_item":  [
                                         "Looking sharp!",
@@ -768,7 +768,7 @@
                                    ],
                "thought_boss":  [
                                     "That thing radiates pure danger...",
-                                    "I\u0027d better be fully prepared for that.",
+                                    "I'd better be fully prepared for that.",
                                     "Not a fight to take lightly."
                                 ],
                "thought_hostile":  [
@@ -791,20 +791,76 @@
                                     "Could save me when hunger hits.",
                                     "Worth keeping in my pack."
                                 ],
+               "reply_thought_ally_reckless":  [
+                                                   "You're on! Watch me jump right over it!",
+                                                   "Haha, true! Let's keep moving!",
+                                                   "No way, I'm grabbing the loot first!",
+                                                   "Now you're talking! Lead the way!",
+                                                   "Slowpoke?! I'm already ahead of you!"
+                                               ],
+               "reply_thought_ally_cynic":  [
+                                                "That happened once, let it go.",
+                                                "I have my own food, keep yours.",
+                                                "In your dreams - half the loot is mine.",
+                                                "Don't sound too disappointed.",
+                                                "I know the way better than you do."
+                                            ],
+               "reply_thought_ally_optimist":  [
+                                                   "Haha, I'll watch my step around lava, promise!",
+                                                   "Sure did! Plenty of food to share!",
+                                                   "Deal, as long as we share the treasure!",
+                                                   "Feeling unstoppable today!",
+                                                   "Right behind you, ready for anything!"
+                                               ],
+               "reply_thought_ally_cautious":  [
+                                                   "Agreed, keeping a safe distance from every lava pool.",
+                                                   "Already checked - rations are stocked.",
+                                                   "I'll keep the perimeter clear, just split the loot fairly.",
+                                                   "Staying alert and watching our backs.",
+                                                   "Copy that, keeping close."
+                                               ],
+               "thought_ally_cautious":  [
+                                             "Watch your footing near lava, one slip is fatal.",
+                                             "Check your food supply before we push further.",
+                                             "Keep your distance from creepers while I secure the loot.",
+                                             "Good, you're still in one piece. Stay sharp.",
+                                             "Stay within sight so we don't get separated."
+                                         ],
+               "thought_ally_reckless":  [
+                                             "Bet you five diamonds you fall in lava first!",
+                                             "Who needs food when we've got speed?!",
+                                             "You tank the creepers, I'm rushing the loot!",
+                                             "Still kicking? Let's find something bigger to fight!",
+                                             "Try to keep up, slowpoke!"
+                                         ],
+               "reply_thought_ally":  [
+                                          "Look who's talking about lava.",
+                                          "Relax, my inventory is packed with food.",
+                                          "Nice try - we're splitting the loot fifty-fifty.",
+                                          "Yeah, and I plan on staying that way.",
+                                          "Worry about yourself, I know where I'm going."
+                                      ],
+               "thought_ally_optimist":  [
+                                             "Watch out for lava, buddy - we're on a great streak!",
+                                             "Brought plenty of snacks for our adventure?",
+                                             "You distract the creepers, I'll grab the treasure!",
+                                             "Awesome to see you still standing strong!",
+                                             "Stick close so we don't miss anything cool!"
+                                         ],
+               "thought_ally_cynic":  [
+                                          "Try not to walk straight into lava again.",
+                                          "Let me guess, you forgot food and will beg for mine.",
+                                          "You blow up with the creepers, I'll take whatever's left.",
+                                          "Huh. Honestly surprised you're still alive.",
+                                          "Try not to get lost, I'm not coming back for you."
+                                      ],
                "thought_ally":  [
                                     "Try not to fall in lava again.",
                                     "Got enough food, or are you gonna beg later?",
-                                    "You handle the creepers, I\u0027ll take the loot.",
+                                    "You handle the creepers, I'll take the loot.",
                                     "Still alive? Good.",
-                                    "Don\u0027t get lost out here."
-                                ],
-               "reply_thought_ally":  [
-                                          "Look who\u0027s talking.",
-                                          "Relax, I know what I\u0027m doing.",
-                                          "Yeah, yeah, keep moving.",
-                                          "Just watch where you\u0027re swinging that sword.",
-                                          "Fair enough."
-                                      ]
+                                    "Don't get lost out here."
+                                ]
            },
     "ru":  {
                "hand":  [
@@ -1559,58 +1615,114 @@
                                         "Хорошая экипировка."
                                     ],
                "thought_weapon":  [
-                                      "\\u041e\\u0441\\u0442\\u0440\\u043e\\u0435 \\u0438 \\u043d\\u0430\\u0434\\u0451\\u0436\\u043d\\u043e\\u0435.",
-                                      "\\u041f\\u043e\\u043c\\u043e\\u0436\\u0435\\u0442 \\u043e\\u0442\\u0431\\u0438\\u0442\\u044c\\u0441\\u044f \\u043e\\u0442 \\u0432\\u0440\\u0430\\u0433\\u043e\\u0432.",
-                                      "\\u0413\\u043e\\u0442\\u043e\\u0432\\u043e \\u043a \\u0431\\u043e\\u044e."
+                                      "\О\с\т\р\о\е \и \н\а\д\ё\ж\н\о\е.",
+                                      "\П\о\м\о\ж\е\т \о\т\б\и\т\ь\с\я \о\т \в\р\а\г\о\в.",
+                                      "\Г\о\т\о\в\о \к \б\о\ю."
                                   ],
                "thought_item":  [
-                                    "\\u0418\\u043d\\u0442\\u0435\\u0440\\u0435\\u0441\\u043d\\u043e... \\u043c\\u043e\\u0436\\u0435\\u0442 \\u043f\\u0440\\u0438\\u0433\\u043e\\u0434\\u0438\\u0442\\u044c\\u0441\\u044f.",
-                                    "\\u041e\\u0431\\u044b\\u0447\\u043d\\u0430\\u044f \\u0432\\u0435\\u0449\\u044c.",
-                                    "\\u041a\\u0443\\u0434\\u0430 \\u0431\\u044b \\u044d\\u0442\\u043e \\u043f\\u0440\\u0438\\u043c\\u0435\\u043d\\u0438\\u0442\\u044c..."
+                                    "\И\н\т\е\р\е\с\н\о... \м\о\ж\е\т \п\р\и\г\о\д\и\т\ь\с\я.",
+                                    "\О\б\ы\ч\н\а\я \в\е\щ\ь.",
+                                    "\К\у\д\а \б\ы \э\т\о \п\р\и\м\е\н\и\т\ь..."
                                 ],
                "thought_passive":  [
-                                       "\\u0412\\u0440\\u043e\\u0434\\u0435 \\u0431\\u0435\\u0437\\u043e\\u0431\\u0438\\u0434\\u043d\\u043e\\u0435 \\u0441\\u0443\\u0449\\u0435\\u0441\\u0442\\u0432\\u043e.",
-                                       "\\u0417\\u0430\\u043d\\u0438\\u043c\\u0430\\u0435\\u0442\\u0441\\u044f \\u0441\\u0432\\u043e\\u0438\\u043c\\u0438 \\u0434\\u0435\\u043b\\u0430\\u043c\\u0438.",
-                                       "\\u041c\\u0438\\u0440\\u043d\\u043e\\u0435 \\u0441\\u043e\\u0437\\u0434\\u0430\\u043d\\u0438\\u0435."
+                                       "\В\р\о\д\е \б\е\з\о\б\и\д\н\о\е \с\у\щ\е\с\т\в\о.",
+                                       "\З\а\н\и\м\а\е\т\с\я \с\в\о\и\м\и \д\е\л\а\м\и.",
+                                       "\М\и\р\н\о\е \с\о\з\д\а\н\и\е."
                                    ],
                "thought_boss":  [
-                                    "\\u041e\\u0442 \\u044d\\u0442\\u043e\\u0433\\u043e \\u0442\\u0430\\u043a \\u0438 \\u0432\\u0435\\u0435\\u0442 \\u043e\\u043f\\u0430\\u0441\\u043d\\u043e\\u0441\\u0442\\u044c\\u044e...",
-                                    "\\u0411\\u0435\\u0437 \\u0441\\u0435\\u0440\\u044c\\u0451\\u0437\\u043d\\u043e\\u0439 \\u043f\\u043e\\u0434\\u0433\\u043e\\u0442\\u043e\\u0432\\u043a\\u0438 \\u043b\\u0443\\u0447\\u0448\\u0435 \\u043d\\u0435 \\u0441\\u0443\\u0432\\u0430\\u0442\\u044c\\u0441\\u044f.",
-                                    "\\u0421\\u0435\\u0440\\u044c\\u0451\\u0437\\u043d\\u044b\\u0439 \\u043f\\u0440\\u043e\\u0442\\u0438\\u0432\\u043d\\u0438\\u043a."
+                                    "\О\т \э\т\о\г\о \т\а\к \и \в\е\е\т \о\п\а\с\н\о\с\т\ь\ю...",
+                                    "\Б\е\з \с\е\р\ь\ё\з\н\о\й \п\о\д\г\о\т\о\в\к\и \л\у\ч\ш\е \н\е \с\у\в\а\т\ь\с\я.",
+                                    "\С\е\р\ь\ё\з\н\ы\й \п\р\о\т\и\в\н\и\к."
                                 ],
                "thought_hostile":  [
-                                       "\\u0412\\u044b\\u0433\\u043b\\u044f\\u0434\\u0438\\u0442 \\u043d\\u0435\\u0434\\u0440\\u0443\\u0436\\u0435\\u043b\\u044e\\u0431\\u043d\\u043e...",
-                                       "\\u041b\\u0443\\u0447\\u0448\\u0435 \\u0434\\u0435\\u0440\\u0436\\u0430\\u0442\\u044c\\u0441\\u044f \\u043f\\u043e\\u0434\\u0430\\u043b\\u044c\\u0448\\u0435.",
-                                       "\\u0425\\u043e\\u0434\\u044f\\u0447\\u0430\\u044f \\u043d\\u0435\\u043f\\u0440\\u0438\\u044f\\u0442\\u043d\\u043e\\u0441\\u0442\\u044c."
+                                       "\В\ы\г\л\я\д\и\т \н\е\д\р\у\ж\е\л\ю\б\н\о...",
+                                       "\Л\у\ч\ш\е \д\е\р\ж\а\т\ь\с\я \п\о\д\а\л\ь\ш\е.",
+                                       "\Х\о\д\я\ч\а\я \н\е\п\р\и\я\т\н\о\с\т\ь."
                                    ],
                "thought_tool":  [
-                                    "\\u041f\\u043e\\u043b\\u0435\\u0437\\u043d\\u044b\\u0439 \\u0438\\u043d\\u0441\\u0442\\u0440\\u0443\\u043c\\u0435\\u043d\\u0442 \\u0432 \\u0434\\u043e\\u0440\\u043e\\u0433\\u0435.",
-                                    "\\u0421\\u0434\\u0435\\u043b\\u0430\\u043d\\u043e \\u0434\\u043b\\u044f \\u0440\\u0430\\u0431\\u043e\\u0442\\u044b.",
-                                    "\\u0411\\u0435\\u0437 \\u044d\\u0442\\u043e\\u0433\\u043e \\u043a\\u0430\\u043a \\u0431\\u0435\\u0437 \\u0440\\u0443\\u043a."
+                                    "\П\о\л\е\з\н\ы\й \и\н\с\т\р\у\м\е\н\т \в \д\о\р\о\г\е.",
+                                    "\С\д\е\л\а\н\о \д\л\я \р\а\б\о\т\ы.",
+                                    "\Б\е\з \э\т\о\г\о \к\а\к \б\е\з \р\у\к."
                                 ],
                "thought_armor":  [
-                                     "\\u041d\\u0430\\u0434\\u0451\\u0436\\u043d\\u0430\\u044f \\u0437\\u0430\\u0449\\u0438\\u0442\\u0430.",
-                                     "\\u0412\\u044b\\u0434\\u0435\\u0440\\u0436\\u0438\\u0442 \\u043f\\u0430\\u0440\\u0443 \\u0442\\u044f\\u0436\\u0451\\u043b\\u044b\\u0445 \\u0443\\u0434\\u0430\\u0440\\u043e\\u0432.",
-                                     "\\u041b\\u0438\\u0448\\u043d\\u044f\\u044f \\u0431\\u0440\\u043e\\u043d\\u044f \\u043d\\u0435 \\u043f\\u043e\\u043c\\u0435\\u0448\\u0430\\u0435\\u0442."
+                                     "\Н\а\д\ё\ж\н\а\я \з\а\щ\и\т\а.",
+                                     "\В\ы\д\е\р\ж\и\т \п\а\р\у \т\я\ж\ё\л\ы\х \у\д\а\р\о\в.",
+                                     "\Л\и\ш\н\я\я \б\р\о\н\я \н\е \п\о\м\е\ш\а\е\т."
                                  ],
                "thought_food":  [
-                                    "\\u0412\\u044b\\u0433\\u043b\\u044f\\u0434\\u0438\\u0442 \\u0432\\u043f\\u043e\\u043b\\u043d\\u0435 \\u0441\\u044a\\u0435\\u0434\\u043e\\u0431\\u043d\\u043e.",
-                                    "\\u041f\\u0440\\u0438\\u0433\\u043e\\u0434\\u0438\\u0442\\u0441\\u044f, \\u043a\\u043e\\u0433\\u0434\\u0430 \\u043f\\u0440\\u043e\\u0433\\u043e\\u043b\\u043e\\u0434\\u0430\\u044e\\u0441\\u044c.",
-                                    "\\u0421\\u0442\\u043e\\u0438\\u0442 \\u0434\\u0435\\u0440\\u0436\\u0430\\u0442\\u044c \\u043f\\u043e\\u0434 \\u0440\\u0443\\u043a\\u043e\\u0439."
+                                    "\В\ы\г\л\я\д\и\т \в\п\о\л\н\е \с\ъ\е\д\о\б\н\о.",
+                                    "\П\р\и\г\о\д\и\т\с\я, \к\о\г\д\а \п\р\о\г\о\л\о\д\а\ю\с\ь.",
+                                    "\С\т\о\и\т \д\е\р\ж\а\т\ь \п\о\д \р\у\к\о\й."
                                 ],
-               "thought_ally":  [
-                                    "\\u041f\\u043e\\u0441\\u0442\\u0430\\u0440\\u0430\\u0439\\u0441\\u044f \\u0441\\u043d\\u043e\\u0432\\u0430 \\u0432 \\u043b\\u0430\\u0432\\u0443 \\u043d\\u0435 \\u0443\\u043f\\u0430\\u0441\\u0442\\u044c.",
-                                    "\\u0415\\u0434\\u044b \\u0432\\u0437\\u044f\\u043b, \\u0438\\u043b\\u0438 \\u043f\\u043e\\u0442\\u043e\\u043c \\u043a\\u043b\\u044f\\u043d\\u0447\\u0438\\u0442\\u044c \\u0431\\u0443\\u0434\\u0435\\u0448\\u044c?",
-                                    "\\u041a\\u0440\\u0438\\u043f\\u0435\\u0440\\u044b \\u043d\\u0430 \\u0442\\u0435\\u0431\\u0435, \\u043b\\u0443\\u0442 \\u043d\\u0430 \\u043c\\u043d\\u0435.",
-                                    "\\u0415\\u0449\\u0451 \\u0436\\u0438\\u0432\\u043e\\u0439? \\u0423\\u0436\\u0435 \\u043d\\u0435\\u043f\\u043b\\u043e\\u0445\\u043e.",
-                                    "\\u0422\\u043e\\u043b\\u044c\\u043a\\u043e \\u043d\\u0435 \\u043f\\u043e\\u0442\\u0435\\u0440\\u044f\\u0439\\u0441\\u044f \\u0442\\u0443\\u0442."
-                                ],
+               "reply_thought_ally_reckless":  [
+                                                   "Идёт! Смотри, как я её перепрыгну!",
+                                                   "Ха-ха, в точку! Жмём дальше!",
+                                                   "Ни за что, я первый доберусь до лута!",
+                                                   "Вот это разговор! Показывай дорогу!",
+                                                   "Черепаха?! Да я уже впереди тебя!"
+                                               ],
+               "reply_thought_ally_cynic":  [
+                                                "Это было один раз, забудь уже.",
+                                                "У меня своей еды полно, оставь свою себе.",
+                                                "Размечтался — половина добычи моя.",
+                                                "Не звучи так разочарованно.",
+                                                "Я ориентируюсь тут получше тебя."
+                                            ],
+               "reply_thought_ally_optimist":  [
+                                                   "Ха-ха, буду смотреть под ноги у лавы, обещаю!",
+                                                   "Конечно! Еды хватит на всех!",
+                                                   "Договорились, только сокровища делим по-братски!",
+                                                   "Чувствую себя сегодня непобедимым!",
+                                                   "Я прямо за тобой, готов ко всему!"
+                                               ],
+               "reply_thought_ally_cautious":  [
+                                                   "Согласен, держусь подальше от каждой лужи лавы.",
+                                                   "Уже проверил — припасов достаточно.",
+                                                   "Я прикрою периметр, только добычу поделим честно.",
+                                                   "Держу ухо востро и слежу за тылом.",
+                                                   "Принято, держусь рядом."
+                                               ],
+               "thought_ally_cautious":  [
+                                             "Смотри под ноги у лавы, один неверный шаг — и конец.",
+                                             "Проверь запас еды, прежде чем мы пойдём дальше.",
+                                             "Держи дистанцию от криперов, пока я забираю лут.",
+                                             "Хорошо, ты цел. Не теряй бдительности.",
+                                             "Держись в поле зрения, чтобы нам не разделиться."
+                                         ],
+               "thought_ally_reckless":  [
+                                             "Спорим на пять алмазов, что ты первый свалишься в лаву!",
+                                             "Кому нужна еда, когда у нас такая скорость?!",
+                                             "Танкуй криперов, я лечу за лутом!",
+                                             "Ещё на ногах? Погнали найдём кого-нибудь покрупнее!",
+                                             "Попробуй не отставать, черепаха!"
+                                         ],
                "reply_thought_ally":  [
-                                          "\\u041a\\u0442\\u043e \\u0431\\u044b \\u0433\\u043e\\u0432\\u043e\\u0440\\u0438\\u043b.",
-                                          "\\u041d\\u0435 \\u043f\\u0430\\u0440\\u044c\\u0441\\u044f, \\u044f \\u0437\\u043d\\u0430\\u044e, \\u0447\\u0442\\u043e \\u0434\\u0435\\u043b\\u0430\\u044e.",
-                                          "\\u0410\\u0433\\u0430, \\u0430\\u0433\\u0430, \\u0434\\u0432\\u0438\\u0433\\u0430\\u0439 \\u0434\\u0430\\u0432\\u0430\\u0439.",
-                                          "\\u0422\\u044b \\u0433\\u043b\\u0430\\u0432\\u043d\\u043e\\u0435 \\u043c\\u0435\\u0447\\u043e\\u043c \\u0441\\u0432\\u043e\\u0438\\u043c \\u043f\\u043e \\u043c\\u043d\\u0435 \\u043d\\u0435 \\u043c\\u0430\\u0445\\u0430\\u0439.",
-                                          "\\u0421\\u043f\\u0440\\u0430\\u0432\\u0435\\u0434\\u043b\\u0438\\u0432\\u043e."
-                                      ]
+                                          "Кто бы говорил про лаву.",
+                                          "Не парься, у меня полный рюкзак еды.",
+                                          "Ага, размечтался — делим лут пополам.",
+                                          "Ага, и помирать не собираюсь.",
+                                          "За собой лучше следи, я дорогу знаю."
+                                      ],
+               "thought_ally_optimist":  [
+                                             "Осторожнее с лавой, дружище — у нас отличный забег!",
+                                             "Захватил вкусняшек на наше приключение?",
+                                             "Отвлекай криперов, а я заберу сокровища!",
+                                             "Круто видеть, что ты в полном порядке!",
+                                             "Держись рядом, чтобы не пропустить ничего крутого!"
+                                         ],
+               "thought_ally_cynic":  [
+                                          "Постарайся снова не шагнуть прямо в лаву.",
+                                          "Дай угадаю, еду ты забыл и будешь просить у меня.",
+                                          "Ты взрывайся с криперами, а я заберу всё, что останется.",
+                                          "Хм. Честно говоря, удивлён, что ты ещё жив.",
+                                          "Постарайся не потеряться, я за тобой возвращаться не буду."
+                                      ],
+               "thought_ally":  [
+                                    "Постарайся снова в лаву не упасть.",
+                                    "Еды взял, или потом клянчить будешь?",
+                                    "Криперы на тебе, лут на мне.",
+                                    "Ещё живой? Уже неплохо.",
+                                    "Только не потеряйся тут."
+                                ]
            }
 }

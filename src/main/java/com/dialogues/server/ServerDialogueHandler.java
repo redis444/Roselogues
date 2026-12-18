@@ -308,7 +308,7 @@ public class ServerDialogueHandler {
         double radius = DialoguesConfig.COMMON.hearRadius.get();
         double radiusSq = radius * radius;
         PlayerProfile profile = playerProfiles.getOrDefault(sender.getUUID(), DEFAULT_PROFILE);
-        int phraseIndex = ThreadLocalRandom.current().nextInt(10000);
+        int phraseIndex = "thought_ally".equals(category) ? ThreadLocalRandom.current().nextInt(5) : ThreadLocalRandom.current().nextInt(10000);
         ServerBroadcastPacket packet = new ServerBroadcastPacket(
                 category, sender.getUUID(), profile.voiceType, profile.voicePitch, profile.personality, targetId, phraseIndex
         );
@@ -322,6 +322,7 @@ public class ServerDialogueHandler {
             if (ally != null && ally != sender && ally.isAlive() && ally.serverLevel() == level && ally.distanceToSqr(sender) <= radiusSq) {
                 WORLD_BANTER_LOCK_UNTIL.put(level.dimension().location(), System.currentTimeMillis() + 4500L);
                 final UUID targetAllyId = allyUuid;
+                final int pairedThoughtIdx = phraseIndex;
                 getScheduler().schedule(() -> {
                     var srv = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
                     if (srv == null || isServerPaused(srv)) return;
@@ -333,7 +334,7 @@ public class ServerDialogueHandler {
                         double r = DialoguesConfig.COMMON.hearRadius.get();
                         double rSq = r * r;
                         PlayerProfile prof = playerProfiles.getOrDefault(targetAlly.getUUID(), DEFAULT_PROFILE);
-                        int idx = ThreadLocalRandom.current().nextInt(10000);
+                        int idx = pairedThoughtIdx;
                         ServerBroadcastPacket replyPkt = new ServerBroadcastPacket("reply_thought_ally", targetAlly.getUUID(), prof.voiceType, prof.voicePitch, prof.personality, null, idx);
                         for (ServerPlayer p : lvl.players()) {
                             if (Math.abs(p.getX() - targetAlly.getX()) <= r && Math.abs(p.getZ() - targetAlly.getZ()) <= r && p.distanceToSqr(targetAlly) <= rSq) {
@@ -353,7 +354,7 @@ public class ServerDialogueHandler {
         double radius = DialoguesConfig.COMMON.hearRadius.get();
         double radiusSq = radius * radius;
         PlayerProfile profile = playerProfiles.getOrDefault(sender.getUUID(), DEFAULT_PROFILE);
-        int phraseIndex = ThreadLocalRandom.current().nextInt(10000);
+        int phraseIndex = "thought_ally".equals(category) ? ThreadLocalRandom.current().nextInt(5) : ThreadLocalRandom.current().nextInt(10000);
         ServerBroadcastPacket packet = new ServerBroadcastPacket(key.trim(), sender.getUUID(), profile.voiceType, profile.voicePitch, profile.personality, targetId, phraseIndex);
         for (ServerPlayer p : players) {
             if (Math.abs(p.getX() - sender.getX()) <= radius && Math.abs(p.getZ() - sender.getZ()) <= radius && p.distanceToSqr(sender) <= radiusSq) {
