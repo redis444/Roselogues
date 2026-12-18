@@ -34,7 +34,7 @@ public class DialoguesMod {
                 if (Files.isRegularFile(oldFile) && !Files.exists(newFile)) {
                     String content = Files.readString(oldFile, StandardCharsets.UTF_8);
                     content = content.replace("roselogues", "dialogues");
-                    Files.writeString(newFile, content, StandardCharsets.UTF_8);
+                    Files.writeString(newFile, content, StandardCharsets.UTF_8); Files.deleteIfExists(oldFile);
                 }
             }
             Path oldSounds = cfgDir.resolve("roselogues").resolve("sounds");
