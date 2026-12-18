@@ -755,7 +755,7 @@ public class ServerDialogueHandler {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getUseBlock() == net.neoforged.bus.api.Event.Result.DENY) return;
+        if (event.getUseBlock() == TriState.FALSE) return;
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         if (event.getLevel().getBlockEntity(event.getPos()) instanceof RandomizableContainerBlockEntity container && hasUnopenedLootTable(container)) {
             tryTriggerDialogue(player, "loot_chest");

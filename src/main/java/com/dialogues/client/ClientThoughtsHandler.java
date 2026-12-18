@@ -56,7 +56,7 @@ public class ClientThoughtsHandler {
     private static long lastCombatActionMs = 0L;
     private static long lastRequestMs = 0L;
 
-    @EventBusSubscriber(modid = DialoguesMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = DialoguesMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static class ModBusEvents {
         @SubscribeEvent
         public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
