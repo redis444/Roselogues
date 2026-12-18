@@ -43,6 +43,7 @@ public class ClientConfigPreview {
     private static String savedOggBeforeEdit = "";
     private static String pendingOggSelection = "";
     private static boolean oggDirty = false;
+    private static List<String> cachedOggs = List.of();
 
     @SubscribeEvent
     public static void onClosing(ScreenEvent.Closing e) {
@@ -61,6 +62,44 @@ public class ClientConfigPreview {
         }
     }
 
+    private static AbstractWidget findOriginalVoiceWidget(Screen s) {
+        List<AbstractWidget> list = new ArrayList<>();
+        walk(s, list, 0);
+        for (AbstractWidget w : list) {
+            if (w == voiceSlider || w == voiceBtn || w == folderBtn || w == colorBtn) continue;
+            String msg = w.getMessage().getString().toUpperCase(Locale.ROOT);
+            for (DialoguesConfig.VoiceType vt : DialoguesConfig.VoiceType.values()) {
+                if (msg.equals(vt.name()) || msg.endsWith(": " + vt.name())) {
+                    return w;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void syncSliderToCurrentState() {
+        if (voiceSlider == null) return;
+        DialoguesConfig.VoiceType[] constants = DialoguesConfig.VoiceType.values();
+        int total = constants.length + cachedOggs.size();
+        int idx = DialoguesConfig.CLIENT.voiceType.get().ordinal();
+        if (!pendingOggSelection.isEmpty()) {
+            int found = cachedOggs.indexOf(pendingOggSelection);
+            if (found >= 0) idx = constants.length + found;
+        }
+        double norm = total <= 1 ? 0.0 : (double) Math.min(idx, total - 1) / (double) (total - 1);
+        try {
+            java.lang.reflect.Field valField = AbstractSliderButton.class.getDeclaredField("value");
+            valField.setAccessible(true);
+            valField.setDouble(voiceSlider, norm);
+        } catch (Throwable ignored) {}
+        if (idx < constants.length) {
+            voiceSlider.setMessage(Component.literal(constants[idx].name()));
+        } else {
+            String nm = cachedOggs.get(idx - constants.length);
+            if (nm.endsWith(".ogg")) nm = nm.substring(0, nm.length() - 4);
+            voiceSlider.setMessage(Component.literal("OGG: " + nm));
+        }
+    }
     @SubscribeEvent
     public static void onInit(ScreenEvent.Init.Post e) {
         voiceBtn = null; colorBtn = null; folderBtn = null; voiceSlider = null; origVoiceWidget = null;
@@ -75,33 +114,23 @@ public class ClientConfigPreview {
         boolean isSub = section.equals("subtitles") || section.equals("\u0441\u0443\u0431\u0442\u0438\u0442\u0440\u044b");
 
         if (isVoice) {
+            CustomVoiceSoundManager.invalidateOggCache();
+            cachedOggs = CustomVoiceSoundManager.listLocalOggFiles();
             voiceBtn = Button.builder(Component.translatable("dialogues.gui.preview_voice"), b -> play()).bounds(8, 6, 72, 20).build();
             e.addListener(voiceBtn);
 
-            List<AbstractWidget> list = new ArrayList<>();
-            walk(s, list, 0);
-            for (AbstractWidget w : list) {
-                String msg = w.getMessage().getString().toUpperCase(Locale.ROOT);
-                for (DialoguesConfig.VoiceType vt : DialoguesConfig.VoiceType.values()) {
-                    if (msg.equals(vt.name()) || msg.endsWith(": " + vt.name())) {
-                        origVoiceWidget = w;
-                        break;
-                    }
-                }
-                if (origVoiceWidget != null) break;
-            }
+            origVoiceWidget = findOriginalVoiceWidget(s);
             if (origVoiceWidget != null) {
                 origVoiceWidget.visible = false;
                 origVoiceWidget.active = false;
                 DialoguesConfig.VoiceType[] constants = DialoguesConfig.VoiceType.values();
-                List<String> oggs = CustomVoiceSoundManager.listLocalOggFiles();
-                int total = constants.length + oggs.size();
+                int total = constants.length + cachedOggs.size();
                 savedOggBeforeEdit = CustomVoiceSoundManager.getSelectedCustomFile();
                 pendingOggSelection = savedOggBeforeEdit;
                 oggDirty = false;
                 int initIdx = DialoguesConfig.CLIENT.voiceType.get().ordinal();
                 if (!savedOggBeforeEdit.isEmpty()) {
-                    int found = oggs.indexOf(savedOggBeforeEdit);
+                    int found = cachedOggs.indexOf(savedOggBeforeEdit);
                     if (found >= 0) initIdx = constants.length + found;
                 }
                 double normInit = total <= 1 ? 0.0 : (double) Math.min(initIdx, total - 1) / (double) (total - 1);
@@ -114,7 +143,7 @@ public class ClientConfigPreview {
                         int idx = getIdx();
                         if (idx < constants.length) setMessage(Component.literal(constants[idx].name()));
                         else {
-                            String nm = oggs.get(idx - constants.length);
+                            String nm = cachedOggs.get(idx - constants.length);
                             if (nm.endsWith(".ogg")) nm = nm.substring(0, nm.length() - 4);
                             setMessage(Component.literal("OGG: " + nm));
                         }
@@ -128,17 +157,23 @@ public class ClientConfigPreview {
                             oggDirty = !savedOggBeforeEdit.isEmpty();
                             applyOggToRuntime("");
                         } else {
-                            String chosen = oggs.get(idx - constants.length);
+                            String chosen = cachedOggs.get(idx - constants.length);
                             pendingOggSelection = chosen;
                             oggDirty = !chosen.equals(savedOggBeforeEdit);
                             applyOggToRuntime(chosen);
+                            if (DialoguesConfig.CLIENT.voiceType.get() == DialoguesConfig.VoiceType.AUTO && constants.length > 1) {
+                                DialoguesConfig.CLIENT.voiceType.set(constants[1]);
+                                DialoguesConfig.CLIENT.voiceType.set(constants[0]);
+                            }
                         }
                     }
                     { updateMessage(); }
                 };
                 e.addListener(voiceSlider);
-                folderBtn = Button.builder(Component.empty(), b -> CustomVoiceSoundManager.openSoundsFolder())
-                        .bounds(origVoiceWidget.getX() - 24, origVoiceWidget.getY(), 20, origVoiceWidget.getHeight()).build();
+                folderBtn = Button.builder(Component.empty(), b -> {
+                    CustomVoiceSoundManager.openSoundsFolder();
+                    CustomVoiceSoundManager.invalidateOggCache();
+                }).bounds(origVoiceWidget.getX() - 24, origVoiceWidget.getY(), 20, origVoiceWidget.getHeight()).build();
                 e.addListener(folderBtn);
             }
         }
@@ -179,7 +214,7 @@ public class ClientConfigPreview {
     public static void onMouseReleased(ScreenEvent.MouseButtonReleased.Post e) {
         if (!e.getScreen().getClass().getName().contains("ConfigurationScreen")) return;
         for (GuiEventListener child : e.getScreen().children()) {
-            if (child instanceof Button btn && btn.isMouseOver(e.getMouseX(), e.getMouseY())) {
+            if (child instanceof Button btn && btn.active && btn.visible && btn.isMouseOver(e.getMouseX(), e.getMouseY())) {
                 String msg = btn.getMessage().getString().toLowerCase(Locale.ROOT);
                 if (msg.contains("done") || msg.contains("save") || msg.contains("apply") || msg.contains("\u0433\u043e\u0442\u043e\u0432\u043e") || msg.contains("\u043f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c")) {
                     if (oggDirty) {
@@ -187,10 +222,16 @@ public class ClientConfigPreview {
                         applyOggToRuntime(savedOggBeforeEdit);
                         oggDirty = false;
                     }
+                } else if (msg.contains("undo") || msg.contains("\u043e\u0442\u043c\u0435\u043d")) {
+                    pendingOggSelection = savedOggBeforeEdit;
+                    oggDirty = false;
+                    applyOggToRuntime(savedOggBeforeEdit);
+                    syncSliderToCurrentState();
                 } else if (msg.contains("reset") || msg.contains("\u0441\u0431\u0440\u043e\u0441")) {
                     pendingOggSelection = "";
                     oggDirty = !savedOggBeforeEdit.isEmpty();
                     applyOggToRuntime("");
+                    syncSliderToCurrentState();
                 }
             }
         }
@@ -200,28 +241,39 @@ public class ClientConfigPreview {
     public static void onRender(ScreenEvent.Render.Post e) {
         Screen s = e.getScreen();
         GuiGraphics g = e.getGuiGraphics();
-        if (voiceSlider != null && origVoiceWidget != null) {
-            voiceSlider.setX(origVoiceWidget.getX());
-            voiceSlider.setY(origVoiceWidget.getY());
-            boolean vis = origVoiceWidget.getY() >= 32 && origVoiceWidget.getY() <= s.height - 36;
-            voiceSlider.visible = vis;
-            voiceSlider.active = vis;
-            if (folderBtn != null) {
-                folderBtn.setX(voiceSlider.getX() - 24);
-                folderBtn.setY(voiceSlider.getY());
-                folderBtn.visible = vis;
-                folderBtn.active = vis;
-                if (vis) {
-                    int ix = folderBtn.getX() + 4;
-                    int iy = folderBtn.getY() + 5;
-                    g.fill(ix, iy, ix + 5, iy + 2, 0xFFE6B800);
-                    g.fill(ix, iy + 2, ix + 12, iy + 10, 0xFFFFD633);
-                    g.fill(ix + 1, iy + 3, ix + 11, iy + 9, 0xFFFFE066);
-                    if (folderBtn.isMouseOver(e.getMouseX(), e.getMouseY())) {
-                        g.renderTooltip(Minecraft.getInstance().font, List.of(
-                                Component.translatable("dialogues.gui.custom_sounds").withStyle(ChatFormatting.GOLD).getVisualOrderText(),
-                                Component.translatable("dialogues.gui.custom_sounds.desc").withStyle(ChatFormatting.GRAY).getVisualOrderText()
-                        ), e.getMouseX(), e.getMouseY());
+        if (voiceSlider != null) {
+            AbstractWidget latest = findOriginalVoiceWidget(s);
+            if (latest != null) {
+                origVoiceWidget = latest;
+                if (origVoiceWidget.visible || origVoiceWidget.active) {
+                    origVoiceWidget.visible = false;
+                    origVoiceWidget.active = false;
+                    syncSliderToCurrentState();
+                }
+            }
+            if (origVoiceWidget != null) {
+                voiceSlider.setX(origVoiceWidget.getX());
+                voiceSlider.setY(origVoiceWidget.getY());
+                boolean vis = origVoiceWidget.getY() >= 32 && origVoiceWidget.getY() <= s.height - 36;
+                voiceSlider.visible = vis;
+                voiceSlider.active = vis;
+                if (folderBtn != null) {
+                    folderBtn.setX(voiceSlider.getX() - 24);
+                    folderBtn.setY(voiceSlider.getY());
+                    folderBtn.visible = vis;
+                    folderBtn.active = vis;
+                    if (vis) {
+                        int ix = folderBtn.getX() + 4;
+                        int iy = folderBtn.getY() + 5;
+                        g.fill(ix, iy, ix + 5, iy + 2, 0xFFE6B800);
+                        g.fill(ix, iy + 2, ix + 12, iy + 10, 0xFFFFD633);
+                        g.fill(ix + 1, iy + 3, ix + 11, iy + 9, 0xFFFFE066);
+                        if (folderBtn.isMouseOver(e.getMouseX(), e.getMouseY())) {
+                            g.renderTooltip(Minecraft.getInstance().font, List.of(
+                                    Component.translatable("dialogues.gui.custom_sounds").withStyle(ChatFormatting.GOLD).getVisualOrderText(),
+                                    Component.translatable("dialogues.gui.custom_sounds.desc").withStyle(ChatFormatting.GRAY).getVisualOrderText()
+                            ), e.getMouseX(), e.getMouseY());
+                        }
                     }
                 }
             }
