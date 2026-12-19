@@ -752,44 +752,44 @@
                                         "Nice gear."
                                     ],
                "thought_weapon":  [
-                                      "Острое и надёжное.",
-                                      "Поможет отбиться от врагов.",
-                                      "Готово к бою."
+                                      "Sharp and reliable.",
+                                      "Good for keeping threats away.",
+                                      "Ready for a fight."
                                   ],
                "thought_item":  [
-                                    "Интересно... может пригодиться.",
-                                    "Обычная вещь.",
-                                    "Куда бы это применить..."
+                                    "Interesting... might come in handy.",
+                                    "Just a regular item.",
+                                    "Wonder what I can use this for."
                                 ],
                "thought_passive":  [
-                                       "Вроде безобидное существо.",
-                                       "Занимается своими делами.",
-                                       "Мирное создание."
+                                       "Seems harmless enough.",
+                                       "Just minding its own business.",
+                                       "A peaceful creature."
                                    ],
                "thought_boss":  [
-                                    "От этого так и веет опасностью...",
-                                    "Без серьёзной подготовки лучше не суваться.",
-                                    "Серьёзный противник."
+                                    "That thing radiates pure danger...",
+                                    "I'd better be fully prepared for that.",
+                                    "Not a fight to take lightly."
                                 ],
                "thought_hostile":  [
-                                       "Выглядит недружелюбно...",
-                                       "Лучше держаться подальше.",
-                                       "Ходячая неприятность."
+                                       "Looks unfriendly...",
+                                       "Better keep my distance.",
+                                       "Trouble waiting to happen."
                                    ],
                "thought_tool":  [
-                                    "Полезный инструмент в дороге.",
-                                    "Сделано для работы.",
-                                    "Без этого как без рук."
+                                    "A handy tool for the road.",
+                                    "Built for hard work.",
+                                    "Never leave home without it."
                                 ],
                "thought_armor":  [
-                                     "Надёжная защита.",
-                                     "Выдержит пару тяжёлых ударов.",
-                                     "Лишняя броня не помешает."
+                                     "Solid protection.",
+                                     "Should absorb a few heavy hits.",
+                                     "Always good to stay covered."
                                  ],
                "thought_food":  [
-                                    "Выглядит вполне съедобно.",
-                                    "Пригодится, когда проголодаюсь.",
-                                    "Стоит держать под рукой."
+                                    "Looks decent enough to eat.",
+                                    "Could save me when hunger hits.",
+                                    "Worth keeping in my pack."
                                 ],
                "reply_thought_ally_reckless":  [
                                                    "You're on! Watch me jump right over it!",

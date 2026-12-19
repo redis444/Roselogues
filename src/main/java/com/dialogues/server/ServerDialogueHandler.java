@@ -257,6 +257,13 @@ public class ServerDialogueHandler {
     @SubscribeEvent
     public static void onPlayerLoginSyncSounds(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer joined)) return;
+        commitCooldown(joined, "solo_idle", 45000L);
+        commitCooldown(joined, "idle_chat", 30000L);
+        if (joined.getServer() != null) {
+            for (ServerPlayer sp : joined.getServer().getPlayerList().getPlayers()) {
+                commitCooldown(sp, "solo_idle", 30000L);
+            }
+        }
         for (var entry : playerCustomSounds.entrySet()) {
             if (!entry.getKey().equals(joined.getUUID())) {
                 ModNetwork.sendToPlayer(joined, new com.dialogues.network.ServerCustomSoundPacket(entry.getKey(), entry.getValue()));
