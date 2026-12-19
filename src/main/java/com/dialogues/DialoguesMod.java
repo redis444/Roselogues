@@ -64,7 +64,11 @@ public class DialoguesMod {
         modEventBus.addListener(this::onConfigReload);
     }
 
-    private void onConfigLoad(final ModConfigEvent.Loading event) { handleConfigSync(event.getConfig()); }
+    private void onConfigLoad(final ModConfigEvent.Loading event) { handleConfigSync(event.getConfig());
+        try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.list(FMLPaths.CONFIGDIR.get())) {
+            s.filter(p -> p.getFileName().toString().startsWith("dialogues-") && p.getFileName().toString().endsWith(".bak"))
+             .forEach(p -> { try { java.nio.file.Files.deleteIfExists(p); } catch (Exception ignored) {} });
+        } catch (Exception ignored) {} }
     private void onConfigReload(final ModConfigEvent.Reloading event) { handleConfigSync(event.getConfig()); }
 
     private void handleConfigSync(ModConfig modConfig) {
